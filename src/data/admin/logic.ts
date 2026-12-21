@@ -42,7 +42,7 @@ export function ad8Total(answers: Record<string, string> | undefined | null): nu
 }
 export function ad8Result(total: number | null): string | null {
   if (total === null) return null;
-  return total >= 2 ? "认知异常（按原表转介训练站）" : "认知正常";
+  return total >= 2 ? "认知异常（转诊至认知训练站）" : "认知正常";
 }
 
 export function ageFromBirth(birth: string | undefined | null, today = new Date()): number | null {
@@ -112,6 +112,25 @@ export function validateSchema(def: Pick<FormDef, "name" | "fields">): string[] 
   return [...new Set(errors)];
 }
 
+/** 早期记录的写法统一为客户原表用语（只在读取时转换，不改动已锁定的原始记录）。 */
+const LEGACY_VALUES: Record<string, Record<string, Record<string, string>>> = {
+  t7: { way: { 门诊: "门诊随访", 上门: "上门随访", "电话/微信": "电话/微信随访" } },
+  consent: { signer_role: { 本人: "患者本人" } },
+};
+export function normalizeLegacy(formKey: string, data: Record<string, any>): Record<string, any> {
+  let out = data;
+  for (const [field, map] of Object.entries(LEGACY_VALUES[formKey] ?? {})) {
+    const v = out?.[field];
+    if (typeof v === "string" && map[v]) out = { ...out, [field]: map[v] };
+  }
+  const old = out?.items?.["认知功能｜SCD"];
+  if (formKey === "t3" && old !== undefined) {
+    const { ["认知功能｜SCD"]: _, ...rest } = out.items;
+    out = { ...out, items: { ...rest, "认知功能｜SCD-Q9": out.items["认知功能｜SCD-Q9"] ?? old } };
+  }
+  return out;
+}
+
 /** 提交后的状态：需审核的表单进入待审核，其余直接归档为已提交。 */
 export function statusAfterSubmit(def: Pick<FormDef, "audit">): RecordStatus { return def.audit ? "待审核" : "已提交"; }
 export const isLocked = (s: RecordStatus) => s !== "草稿" && s !== "已退回";
@@ -137,7 +156,7 @@ export function recordSummary(def: FormDef, r: Pick<AdminRecord, "data">): strin
   return parts.join(" · ") || "未填写";
 }
 
-/** 表1、表2、表5、表6、表7 与知情同意书为原表要求齐全的档案项目。 */
+/** 原表档案目录标为必填的表1、表2、表5、表6、表7 与必签的知情同意书，为要求齐全的档案项目。 */
 export const REQUIRED_ARCHIVE_FORMS = ["t1", "consent", "t2", "t5", "t6", "t7"] as const;
 export function archiveCompleteness(records: Pick<AdminRecord, "form_key" | "status">[]) {
   const missing = REQUIRED_ARCHIVE_FORMS.filter(k => !records.some(r => r.form_key === k && isEffective(r)));

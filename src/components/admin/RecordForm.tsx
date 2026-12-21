@@ -94,8 +94,8 @@ export default function RecordForm({ def, data, onChange, readOnly, ctx }: Props
               {f.help && <p className="mt-1 text-xs text-muted-foreground">{f.help}</p>}
               {f.key === "level" && level && (
                 <div className="mt-3 space-y-2 rounded-md border bg-muted/30 p-3 text-sm">
-                  <p><span className="text-muted-foreground">适用对象：</span>{level.target}</p>
-                  <p><span className="text-muted-foreground">原表干预要求：</span>{level.requirement}</p>
+                  <p><span className="text-muted-foreground">分类对象：</span>{level.target}</p>
+                  <p><span className="text-muted-foreground">干预方案：</span>{level.requirement}</p>
                   {level.value === URGENT_LEVEL && <p role="alert" className="flex items-start gap-2 rounded-md bg-destructive/10 p-2 font-medium text-destructive"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />紧急情况不等待常规审核，请立即按机构急救预案处理或拨打 120。</p>}
                 </div>)}
             </>)}

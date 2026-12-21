@@ -17,7 +17,7 @@ export const STATUS_TONE: Record<string, string> = {
   草稿: "bg-muted text-muted-foreground", 已提交: "bg-primary/10 text-primary", 待审核: "bg-warning/15 text-warning", 已确认: "bg-success/15 text-success",
   已退回: "bg-destructive/10 text-destructive", 已更正: "bg-accent/15 text-accent",
 };
-export const StatusBadge = ({ s }: { s: string }) => <Badge variant="outline" className={`border-transparent ${STATUS_TONE[s] ?? ""}`}>{s}</Badge>;
+export const StatusBadge = ({ s }: { s: string }) => <Badge variant="outline" className={`whitespace-nowrap border-transparent ${STATUS_TONE[s] ?? ""}`}>{s}</Badge>;
 const REFERRAL_STATES = ["待接收", "已接收", "已反馈", "已接续"];
 
 type Props = { open: boolean; onClose: () => void; def: FormDef; record?: AdminRecord | null; elders: Elder[]; fixedElderId?: string; consentByPatient?: Record<string, string> };

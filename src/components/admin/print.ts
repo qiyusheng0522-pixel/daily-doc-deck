@@ -1,4 +1,4 @@
-import type { Field, FormDef } from "@/data/admin/forms";
+import { ARCHIVE_GUIDE, type Field, type FormDef } from "@/data/admin/forms";
 import { computeValue, fmtValue, isVisible, type AdminRecord, type FormContext } from "@/data/admin/logic";
 
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
@@ -24,8 +24,8 @@ export function printRecord(def: FormDef, r: AdminRecord, elder: { name: string;
   w.document.write(`<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>${esc(def.code)} ${esc(def.name)}</title><style>
 body{font-family:"SimSun","Songti SC",serif;margin:32px;color:#000;font-size:14px}h1{font-size:20px;text-align:center;margin:0 0 4px}h3{font-size:15px;margin:18px 0 6px}
 .meta{display:flex;flex-wrap:wrap;gap:6px 24px;margin:12px 0;font-size:13px}table{width:100%;border-collapse:collapse;margin-top:6px}th,td{border:1px solid #000;padding:6px 8px;text-align:left;vertical-align:top}
-th{width:28%;font-weight:600;background:#f3f3f3}th.g{text-align:center}td.c{width:80px;text-align:center}table table th{width:auto}p{margin:4px 0;line-height:1.7}small{color:#444}@media print{body{margin:12mm}}
-</style></head><body><h1>${esc(def.code)} ${esc(def.name)}</h1><div class="meta">${elder ? `<span>姓名：${esc(elder.name)}</span><span>档案编号：${esc(elder.archive_no ?? "")}</span>` : ""}<span>机构：${esc(r.org)}</span><span>记录日期：${esc(r.record_date)}</span><span>填写人：${esc(r.filled_by)}</span><span>表单版本：V${r.form_version}.0</span><span>状态：${esc(r.status)}</span></div><table>${rows}</table>${corr}</body></html>`);
+th{width:28%;font-weight:600;background:#f3f3f3}th.g{text-align:center}td.c{width:80px;text-align:center}table table th{width:auto}p{margin:4px 0;line-height:1.7}small{color:#444}.a{text-align:center;font-size:13px;margin:0 0 6px}@media print{body{margin:12mm}}
+</style></head><body><p class="a">${def.standard ? esc(ARCHIVE_GUIDE.title) : ""}</p><h1>${esc(def.code)} ${esc(def.name)}</h1><div class="meta">${elder ? `<span>姓名：${esc(elder.name)}</span><span>档案编号：${esc(elder.archive_no ?? "")}</span>` : ""}<span>机构：${esc(r.org)}</span><span>记录日期：${esc(r.record_date)}</span><span>填写人：${esc(r.filled_by)}</span><span>表单版本：V${r.form_version}.0</span><span>状态：${esc(r.status)}</span></div><table>${rows}</table>${corr}</body></html>`);
   w.document.close(); w.focus(); w.print();
   return true;
 }

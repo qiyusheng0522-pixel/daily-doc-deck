@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AD8_QUESTIONS, STANDARD_FORMS, type FormDef } from "@/data/admin/forms";
-import { ad8Result, ad8Total, archiveCompleteness, ARCHIVE_NO, dueFollowups, findDuplicates, isLocked, rectifications, statusAfterSubmit, stripHidden, validateRecord, validateSchema } from "@/data/admin/logic";
+import { normalizeLegacy, ad8Result, ad8Total, archiveCompleteness, ARCHIVE_NO, dueFollowups, findDuplicates, isLocked, rectifications, statusAfterSubmit, stripHidden, validateRecord, validateSchema } from "@/data/admin/logic";
 
 const form = (k: string) => STANDARD_FORMS.find(f => f.key === k)!;
 const answers = (yes: number) => Object.fromEntries(AD8_QUESTIONS.map((q, i) => [q, i < yes ? "是" : "否"]));
@@ -14,7 +14,7 @@ describe("管理后台表单规则", () => {
     expect(AD8_QUESTIONS).toHaveLength(8);
     expect(ad8Result(ad8Total(answers(0)))).toBe("认知正常");
     expect(ad8Result(ad8Total(answers(1)))).toBe("认知正常");
-    expect(ad8Result(ad8Total(answers(2)))).toContain("认知异常");
+    expect(ad8Result(ad8Total(answers(2)))).toBe("认知异常（转诊至认知训练站）");
   });
   it("AD-8 缺题不出最终得分", () => {
     const a = answers(3); delete a[AD8_QUESTIONS[7]];
@@ -66,6 +66,21 @@ describe("管理后台表单规则", () => {
     const list = rectifications([{ id: "1", form_key: "t13", status: "已提交", data: { quarter: "Q3", items: { "转诊闭环": { result: "不符合", measure: "补单据" }, "数据上报": { result: "符合" } } }, business: { rectify: { "转诊闭环": { state: "已复核" } } } }]);
     expect(list).toHaveLength(1);
     expect(list[0]).toMatchObject({ item: "转诊闭环", state: "已复核" });
+  });
+  it("原表档案目录：表1、2、5、6、7 必填，知情同意书必签，表13 每季度；表1—表7、表13 及知情同意书为必设表", () => {
+    const by = (r: string) => STANDARD_FORMS.filter(f => f.requirement === r).map(f => f.key).sort();
+    expect(by("必填")).toEqual(["t1", "t2", "t5", "t6", "t7"]);
+    expect(by("必签")).toEqual(["consent"]);
+    expect(by("每季度")).toEqual(["t13"]);
+    expect(STANDARD_FORMS.filter(f => f.mandatory).map(f => f.key).sort()).toEqual(["consent", "t1", "t13", "t2", "t3", "t4", "t5", "t6", "t7"]);
+  });
+  it("选项用语与原表一致，早期记录读取时统一为原表写法", () => {
+    expect(form("t7").fields.find(f => f.key === "way")!.options).toEqual(["门诊随访", "上门随访", "电话/微信随访", "家庭医生随访"]);
+    expect(form("consent").fields.find(f => f.key === "signer_role")!.options).toEqual(["患者本人", "法定监护人", "家属"]);
+    expect(form("t3").fields.find(f => f.key === "items")!.rows).toContain("认知功能｜SCD-Q9");
+    expect(normalizeLegacy("t7", { way: "电话/微信" }).way).toBe("电话/微信随访");
+    expect(normalizeLegacy("consent", { signer_role: "本人", relation: "本人" })).toEqual({ signer_role: "患者本人", relation: "本人" });
+    expect(normalizeLegacy("t3", { items: { "认知功能｜SCD": { score: "5" } } }).items).toEqual({ "认知功能｜SCD-Q9": { score: "5" } });
   });
   it("档案编号格式与建档查重", () => {
     expect(ARCHIVE_NO.test("320102-045-0017")).toBe(true);

@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "@/hooks/use-toast";
-import { CATEGORIES, ROLES, type FormDef } from "@/data/admin/forms";
+import { ARCHIVE_GUIDE, CATEGORIES, ROLES, type FormDef } from "@/data/admin/forms";
 import { validateSchema } from "@/data/admin/logic";
 import { useActor, useAdminRecords, useDeleteForm, useForms, useSaveForm } from "@/data/admin/api";
 import RecordForm from "@/components/admin/RecordForm";
@@ -26,6 +26,7 @@ export default function AdminForms() {
   const del = useDeleteForm();
   const [preview, setPreview] = useState<FormDef | null>(null);
   const [pdata, setPdata] = useState<Record<string, any>>({});
+  const [guide, setGuide] = useState(false);
   const q = sp.get("q") ?? "", cat = sp.get("cat") ?? "全部", st = sp.get("status") ?? "全部", role = sp.get("role") ?? "全部";
   const setParam = (k: string, v: string) => setSp(p => { const n = new URLSearchParams(p); if (!v || v === "全部") n.delete(k); else n.set(k, v); return n; }, { replace: true });
   const all = forms.data ?? [];
@@ -45,7 +46,7 @@ export default function AdminForms() {
   const publish = (f: FormDef) => { const errs = validateSchema(f); if (errs.length) return toast({ title: "发布前校验未通过", description: errs.slice(0, 4).join("；") }); run(() => save.mutateAsync({ def: { ...f, status: "已发布" }, actor, action: "发布表单" }), "已发布，新建记录将使用该版本"); };
 
   return (<>
-    <PageTitle title="表单管理" desc="13 张标准表单及知情同意书为基线版本；扩展字段通过新建版本配置，历史记录保持填写时的版本"><Button onClick={() => create()} disabled={save.isPending}><Plus className="mr-1.5 h-4 w-4" />新增扩展表单</Button></PageTitle>
+    <PageTitle title="表单管理" desc="13 张标准表单及知情同意书取自客户原表《老年认知障碍人群专项健康档案》；表1—表7、表13及知情同意书为必设表，可增补扩展表单，历史记录保持填写时的版本"><div className="flex gap-2"><Button variant="outline" onClick={() => setGuide(true)}>原表使用说明</Button><Button onClick={() => create()} disabled={save.isPending}><Plus className="mr-1.5 h-4 w-4" />新增扩展表单</Button></div></PageTitle>
     <div className="mb-4 flex flex-wrap items-end gap-3">
       <div className="w-56"><label htmlFor="fm-q" className="mb-1 block text-xs text-muted-foreground">表单名称</label><Input id="fm-q" value={q} onChange={e => setParam("q", e.target.value)} placeholder="输入名称或编号" /></div>
       {([["分类", "cat", cat, CATEGORIES], ["发布状态", "status", st, ["草稿", "已发布", "已停用"]], ["适用角色", "role", role, ROLES.map(r => r.name)]] as const).map(([label, k, v, opts]) => (
@@ -53,17 +54,18 @@ export default function AdminForms() {
     </div>
     <div className="overflow-x-auto rounded-lg border bg-card">
       <table className="w-full text-sm">
-        <thead className="bg-muted/60 text-left text-xs text-muted-foreground"><tr>{["编号", "表单名称", "分类", "记录方式", "版本", "状态", "修改人及时间", "操作"].map(h => <th key={h} className="whitespace-nowrap px-4 py-2.5 font-medium">{h}</th>)}</tr></thead>
+        <thead className="bg-muted/60 text-left text-xs text-muted-foreground"><tr>{["编号", "表单名称", "填写要求", "分类", "记录方式", "版本", "状态", "修改人及时间", "操作"].map(h => <th key={h} className="whitespace-nowrap px-4 py-2.5 font-medium">{h}</th>)}</tr></thead>
         <tbody>
           {rows.map(f => (
             <tr key={`${f.key}-${f.version}`} className="border-t">
               <td className="whitespace-nowrap px-4 py-2.5 text-muted-foreground">{f.code}</td>
-              <td className="px-4 py-2.5 font-medium">{f.name}{f.standard && <Badge variant="outline" className="ml-2 font-normal">标准</Badge>}{f.audit && <Badge variant="outline" className="ml-1 font-normal">需审核</Badge>}</td>
-              <td className="whitespace-nowrap px-4 py-2.5">{f.category}</td><td className="px-4 py-2.5 text-muted-foreground">{f.mode}</td>
+              <td className="min-w-64 px-4 py-2.5"><p className="font-medium">{f.name}{f.standard && <Badge variant="outline" className="ml-2 whitespace-nowrap font-normal">标准</Badge>}{f.audit && <Badge variant="outline" className="ml-1 whitespace-nowrap font-normal">需审核</Badge>}</p>{f.content && <p className="mt-0.5 text-xs text-muted-foreground">{f.content}</p>}</td>
+                            <td className="whitespace-nowrap px-4 py-2.5">{f.requirement ?? "按需"}{f.mandatory && <Badge variant="outline" className="ml-1.5 whitespace-nowrap font-normal">必设</Badge>}</td>
+              <td className="whitespace-nowrap px-4 py-2.5">{f.category}</td><td className="min-w-40 px-4 py-2.5 text-muted-foreground">{f.mode}</td>
               <td className="px-4 py-2.5 tabular-nums">V{f.version}.0</td>
-              <td className="px-4 py-2.5"><Badge variant="outline" className={`border-transparent ${TONE[f.status]}`}>{f.status}</Badge></td>
+              <td className="px-4 py-2.5"><Badge variant="outline" className={`whitespace-nowrap border-transparent ${TONE[f.status]}`}>{f.status}</Badge></td>
               <td className="whitespace-nowrap px-4 py-2.5 text-muted-foreground">{f.id ? `${f.updatedBy || "—"} · ${f.updatedAt?.slice(0, 16).replace("T", " ")}` : "客户原表 · 2026-12"}</td>
-              <td className="px-4 py-2.5"><div className="flex flex-wrap gap-x-3 gap-y-1">
+              <td className="min-w-44 px-4 py-2.5"><div className="flex flex-wrap gap-x-3 gap-y-1">
                 <Button variant="link" className={link} onClick={() => { setPreview(f); setPdata({}); }}>预览</Button>
                 {f.id && <Button variant="link" className={link} onClick={() => nav(`/admin/config/forms/${f.id}`)}>{f.status === "草稿" ? "编辑" : "查看"}</Button>}
                 <Button variant="link" className={link} onClick={() => create(f)}>复制</Button>
@@ -74,7 +76,7 @@ export default function AdminForms() {
                 {f.id && f.status === "草稿" && !used(f) && <Button variant="link" className={`${link} text-destructive`} onClick={() => run(() => del.mutateAsync({ def: f, actor }), "草稿已删除")}>删除</Button>}
               </div></td>
             </tr>))}
-          {!rows.length && <tr><td colSpan={8} className="px-4 py-10 text-center text-muted-foreground">{forms.isLoading ? "正在加载…" : "没有符合条件的表单"}</td></tr>}
+          {!rows.length && <tr><td colSpan={9} className="px-4 py-10 text-center text-muted-foreground">{forms.isLoading ? "正在加载…" : "没有符合条件的表单"}</td></tr>}
         </tbody>
       </table>
     </div>
@@ -82,6 +84,17 @@ export default function AdminForms() {
       <DialogContent className="flex max-h-[90vh] max-w-4xl flex-col">
         <DialogHeader><DialogTitle>预览 · {preview?.code} {preview?.name} V{preview?.version}.0</DialogTitle><DialogDescription>可试填查看条件显示效果，预览内容不会保存。</DialogDescription></DialogHeader>
         <div className="min-h-0 flex-1 overflow-y-auto pr-1">{preview && <RecordForm def={preview} data={pdata} onChange={setPdata} />}</div>
+      </DialogContent>
+    </Dialog>
+      <Dialog open={guide} onOpenChange={setGuide}>
+      <DialogContent className="max-h-[85vh] max-w-2xl overflow-y-auto">
+        <DialogHeader><DialogTitle>{ARCHIVE_GUIDE.title}</DialogTitle><DialogDescription>（{ARCHIVE_GUIDE.subtitle}）　{ARCHIVE_GUIDE.issuer}</DialogDescription></DialogHeader>
+        <div className="space-y-4 text-sm leading-6">
+          <section><h3 className="mb-1 font-semibold">使用说明</h3><p>{ARCHIVE_GUIDE.usage}</p></section>
+          <section><h3 className="mb-1 font-semibold">填写规则</h3><ol className="list-decimal space-y-1 pl-5">{ARCHIVE_GUIDE.rules.map(r => <li key={r}>{r}</li>)}</ol></section>
+          <section><h3 className="mb-1 font-semibold">档案编号</h3><p>{ARCHIVE_GUIDE.numbering}</p></section>
+          <section><h3 className="mb-1 font-semibold">必设表</h3><p>{ARCHIVE_GUIDE.closing}</p></section>
+        </div>
       </DialogContent>
     </Dialog>
   </>);

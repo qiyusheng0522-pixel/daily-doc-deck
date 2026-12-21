@@ -1,4 +1,4 @@
-// 管理后台标准表单定义：字段与选项逐项取自客户《专项健康档案 通用表单集 V1.0》。
+// 管理后台标准表单定义：字段与选项逐项取自客户原表《老年认知障碍人群专项健康档案（通用表单集·V1.0）》。
 // 未经客户确认的医学评分与业务规则不在此补造，只配置结构。
 
 export type FieldType =
@@ -36,6 +36,8 @@ export type Field = {
 
 export type FormCategory = "基础档案" | "筛查评估" | "干预" | "持续管理" | "家庭照护" | "安全及质控";
 export type FormStatus = "草稿" | "已发布" | "已停用";
+/** 原表档案目录的填写要求 */
+export type FormRequirement = "必填" | "按需" | "每季度" | "必签";
 
 export type FormDef = {
   key: string;
@@ -54,10 +56,31 @@ export type FormDef = {
   perElder: boolean;
   standard: boolean;
   note?: string;
+  /** 原表档案目录：主要内容、填写要求 */
+  content?: string;
+  requirement?: FormRequirement;
+  /** 原表末页：必设表，不得删减 */
+  mandatory?: boolean;
   fields: Field[];
   updatedBy?: string;
   updatedAt?: string;
   id?: string;
+};
+
+/** 原表封面、使用说明与填写规则（逐字取自客户原表第1—2页及末页）。 */
+export const ARCHIVE_GUIDE = {
+  title: "老年认知障碍人群专项健康档案",
+  subtitle: "江苏省社区老年认知训练站　通用表单集·V1.0",
+  issuer: "省老年认知障碍防治指导中心　制",
+  usage: "本档案依据《江苏省社区老年认知训练站建设标准（2026年版）》及《关于开展老年认知训练站建设工作的实施方案》设计，覆盖“筛查—评估—分级—干预—随访—转诊—照护”全流程，与居民电子健康档案同步管理。",
+  rules: [
+    "每人一档，一人一号，档案编号唯一；纸质档案按年度装订，电子档案随居民电子健康档案动态更新。",
+    "表 1、表 2 必填；表 3 至表 12 按对象情况填写；表 13 每季度自查一次。",
+    "记录使用不易褪色笔书写，修改时划改并签名，不得涂改、伪造、销毁。",
+    "涉及居民健康信息严格保密，仅限本机构授权人员查阅。",
+  ],
+  numbering: "档案编号采用“6 位行政区划代码＋3 位机构代码＋4 位建档流水号”结构，例如：320102-045-0017，即 320102（南京市玄武区）、045（训练站机构代码）、0017（建档顺序号）。转诊接续对象保留原编号，在原编号后加“-转”字样，便于全程追溯。",
+  closing: "本表单集随《江苏省社区老年认知训练站建设标准》同步使用，由省老年认知障碍防治指导中心统一制式，各地可结合辖区实际增补表单，但表 1—表 7、表 13 及知情同意书为必设表，不得删减。",
 };
 
 export const AD8_QUESTIONS = [
@@ -87,7 +110,7 @@ const t = (key: string, label: string, extra: Partial<Field> = {}): Field => ({ 
 const std = { version: 1, status: "已发布" as FormStatus, standard: true, perElder: true, signature: true };
 
 const ASSESS_ROWS = [
-  "认知功能｜MMSE（总分30）", "认知功能｜MoCA（总分30）", "认知功能｜SCD", "执行与工具性日常能力｜IADL", "基本日常活动能力｜ADL / Barthel指数",
+  "认知功能｜MMSE（总分30）", "认知功能｜MoCA（总分30）", "认知功能｜SCD-Q9", "执行与工具性日常能力｜IADL", "基本日常活动能力｜ADL / Barthel指数",
   "跌倒风险｜跌倒风险评估量表", "营养风险｜营养风险筛查", "情绪状态｜GDS / 焦虑抑郁评估", "睡眠状况｜睡眠质量与失眠评估",
   "视听觉功能｜视力/听力/助听器使用", "吞咽功能｜吞咽障碍筛查（合并者）", "合并症与用药｜共病诊断与现用药清单",
 ];
@@ -110,7 +133,7 @@ export const QC_ITEM_KEYS = Object.keys(QC_ITEMS);
 
 export const STANDARD_FORMS: FormDef[] = [
   {
-    ...std, key: "t1", code: "表1", name: "档案首页与基本信息", category: "基础档案", mode: "一人一份，更新保留历史", roles: ["个案管理师"], audit: false,
+    ...std, key: "t1", content: "编号、人口学信息、联系方式、监护/知情同意", requirement: "必填", mandatory: true, code: "表1", name: "档案首页与基本信息", category: "基础档案", mode: "一人一份，更新保留历史", roles: ["个案管理师"], audit: false,
     source: "客户表1，第3页", entry: "老人管理→新增老人/档案详情→基本信息",
     fields: [
       t("archive_no", "档案编号", { readonly: true, help: "6位行政区划代码＋3位机构代码＋4位流水号" }),
@@ -138,12 +161,12 @@ export const STANDARD_FORMS: FormDef[] = [
     ],
   },
   {
-    ...std, key: "consent", code: "附页", name: "知情同意书", category: "基础档案", mode: "每次签署一份，保留签署文本版本", roles: ["个案管理师"], audit: false,
+    ...std, key: "consent", content: "服务内容、隐私保护、退出机制", requirement: "必签", mandatory: true, code: "附页", name: "知情同意书", category: "基础档案", mode: "每次签署一份，保留签署文本版本", roles: ["个案管理师"], audit: false,
     source: "客户附页，第17—18页", entry: "老人档案→知情同意",
     fields: [
       { key: "terms", label: "知情同意书条款", type: "static", text: CONSENT_TERMS },
-      { key: "signer_role", label: "签署人身份", type: "radio", options: ["本人", "法定监护人", "家属"], required: true },
-      t("signer_name", "签署人姓名", { required: true }),
+      { key: "signer_role", label: "签署人身份", type: "radio", options: ["患者本人", "法定监护人", "家属"], required: true },
+      t("signer_name", "签署人（本人/监护人/家属）", { required: true }),
       t("relation", "与患者关系"),
       { key: "sign_date", label: "日期", type: "date", required: true },
       { key: "staff", label: "服务人员", type: "person" },
@@ -154,7 +177,7 @@ export const STANDARD_FORMS: FormDef[] = [
     ],
   },
   {
-    ...std, key: "t2", code: "表2", name: "认知风险初筛记录表（AD-8）", category: "筛查评估", mode: "每次筛查一条记录", roles: ["筛查人员"], audit: false,
+    ...std, key: "t2", content: "AD-8条目、筛查结果、转介处理", requirement: "必填", mandatory: true, code: "表2", name: "认知风险初筛记录表（AD-8）", category: "筛查评估", mode: "每次筛查一条记录", roles: ["筛查人员"], audit: false,
     source: "客户表2，第4页", entry: "业务管理→认知筛查→新增", note: "提交后自动归档；异常结果进入待转介/待评估列表，筛查不等于确诊。",
     fields: [
       { key: "screen_date", label: "筛查日期", type: "date", required: true },
@@ -164,7 +187,7 @@ export const STANDARD_FORMS: FormDef[] = [
       { key: "agree", label: "知情同意", type: "radio", options: ["已口头告知并同意", "未同意"], required: true, help: "未同意时不继续未经同意的筛查" },
       { key: "ad8", label: "AD-8 条目", type: "scale", items: AD8_QUESTIONS, options: ["是", "否"], required: true, showIf: { field: "agree", op: "eq", value: "已口头告知并同意" } },
       { key: "ad8_total", label: "AD-8总分", type: "computed", compute: "ad8Total", help: "缺题不出最终得分", showIf: { field: "agree", op: "eq", value: "已口头告知并同意" } },
-      { key: "ad8_result", label: "判定", type: "computed", compute: "ad8Result", help: "0—1分：认知正常；2分以上：认知异常（按原表转介训练站）", showIf: { field: "agree", op: "eq", value: "已口头告知并同意" } },
+      { key: "ad8_result", label: "判定", type: "computed", compute: "ad8Result", help: "0—1分：认知正常；2分以上：认知异常（转诊至认知训练站）", showIf: { field: "agree", op: "eq", value: "已口头告知并同意" } },
       { key: "refer", label: "是否转介训练站", type: "radio", options: ["是", "否"] },
       { key: "refer_date", label: "转介日期", type: "date", required: true, showIf: { field: "refer", op: "eq", value: "是" } },
       { key: "opinion", label: "处理意见", type: "textarea" },
@@ -172,7 +195,7 @@ export const STANDARD_FORMS: FormDef[] = [
     ],
   },
   {
-    ...std, key: "t3", code: "表3", name: "认知功能与老年综合评估表", category: "筛查评估", mode: "每次评估一份，各量表可分别完成后汇总", roles: ["医生"], audit: false,
+    ...std, key: "t3", content: "SCD-Q9、MMSE/MoCA、ADL/IADL、跌倒、营养、情绪、睡眠", requirement: "按需", mandatory: true, code: "表3", name: "认知功能与老年综合评估表", category: "筛查评估", mode: "每次评估一份，各量表可分别完成后汇总", roles: ["医生"], audit: false,
     source: "客户表3，第5页", entry: "综合评估→新增评估", note: "未提供完整题项和阈值的量表先支持结果录入；缺失项目标记未评估，不推断正常。",
     fields: [
       { key: "assess_date", label: "评估日期", type: "date", required: true },
@@ -183,7 +206,7 @@ export const STANDARD_FORMS: FormDef[] = [
     ],
   },
   {
-    ...std, key: "t4", code: "表4", name: "危险因素与共病管理记录表", category: "筛查评估", mode: "每个危险因素可多次复查", roles: ["医生", "个案管理师"], audit: false,
+    ...std, key: "t4", content: "慢病、吸烟饮酒、运动、视听觉等", requirement: "按需", mandatory: true, code: "表4", name: "危险因素与共病管理记录表", category: "筛查评估", mode: "每个危险因素可多次复查", roles: ["医生", "个案管理师"], audit: false,
     source: "客户表4，第6页", entry: "危险因素与共病→新增记录", note: "未填写的危险因素不判断为不存在；随访结果关联表7。",
     fields: [
       { key: "record_date", label: "记录日期", type: "date", required: true },
@@ -192,22 +215,22 @@ export const STANDARD_FORMS: FormDef[] = [
     ],
   },
   {
-    ...std, key: "t5", code: "表5", name: "风险分级与分类干预方案表", category: "干预", mode: "按确认分级建立方案，保留历次版本", roles: ["医生"], audit: true, auditRole: "医生",
+    ...std, key: "t5", content: "四色分级、训练频次时长、家庭作业", requirement: "必填", mandatory: true, code: "表5", name: "风险分级与分类干预方案表", category: "干预", mode: "按确认分级建立方案，保留历次版本", roles: ["医生"], audit: true, auditRole: "医生",
     source: "客户表5，第7—8页", entry: "风险分级与干预→制定方案", note: "方案需专业审核后生效；紫色紧急情况不等待常规审核。",
     fields: [
       { key: "level", label: "风险分级", type: "radio", options: RISK_LEVELS.map(l => l.value), required: true },
-      { key: "reassess", label: "复评周期（原表）", type: "computed", compute: "reassess" },
+      { key: "reassess", label: "复评周期", type: "computed", compute: "reassess" },
       { key: "plan", label: "干预计划内容", type: "textarea", required: true },
       { key: "owner", label: "责任人员", type: "person", required: true },
       { key: "made_date", label: "制定日期", type: "date", required: true },
-      { key: "enroll_date", label: "入组日期", type: "date", help: "原表要求评估后2周内入组" },
+      { key: "enroll_date", label: "入组日期（评估后 2 周内）", type: "date", help: "所有需入组对象评估后 2 周内完成入组" },
       { key: "adjusted", label: "是否为调整方案", type: "radio", options: ["否", "是"] },
       { key: "adjust_date", label: "调整日期", type: "date", required: true, showIf: { field: "adjusted", op: "eq", value: "是" } },
-      { key: "adjust_reason", label: "调整原因", type: "textarea", required: true, showIf: { field: "adjusted", op: "eq", value: "是" } },
+      { key: "adjust_reason", label: "调整原因", type: "textarea", required: true, help: "方案调整须注明调整原因", showIf: { field: "adjusted", op: "eq", value: "是" } },
     ],
   },
   {
-    ...std, key: "t6", code: "表6", name: "认知训练过程记录表", category: "干预", mode: "每次训练一条记录", roles: ["训练人员"], audit: false,
+    ...std, key: "t6", content: "逐次训练内容、完成度、不良反应", requirement: "必填", mandatory: true, code: "表6", name: "认知训练过程记录表", category: "干预", mode: "每次训练一条记录", roles: ["训练人员"], audit: false,
     source: "客户表6，第9页", entry: "认知训练→新增训练记录", note: "出现原表所列不适应暂停并咨询医生；血压异常升高、胸痛气促、肢体言语障碍、血糖异常、精神行为异常、跌倒等立即停止并登记表11。",
     fields: [
       { key: "time", label: "日期", type: "datetime", required: true },
@@ -221,7 +244,7 @@ export const STANDARD_FORMS: FormDef[] = [
     ],
   },
   {
-    ...std, key: "t10", code: "表10", name: "居家巩固与家庭作业记录表", category: "干预", mode: "每次作业一条记录", roles: ["训练人员", "个案管理师"], audit: false,
+    ...std, key: "t10", content: "练习完成度、问题反馈", requirement: "按需", mandatory: false, code: "表10", name: "居家巩固与家庭作业记录表", category: "干预", mode: "每次作业一条记录", roles: ["训练人员", "个案管理师"], audit: false,
     source: "客户表10，第13页", entry: "居家干预→作业记录", note: "黄色时长与表5存在差异，确认前不自动下发固定时长。",
     fields: [
       { key: "date", label: "日期", type: "date", required: true },
@@ -234,11 +257,11 @@ export const STANDARD_FORMS: FormDef[] = [
     ],
   },
   {
-    ...std, key: "t7", code: "表7", name: "随访与复评记录表", category: "持续管理", mode: "每次随访一条", roles: ["个案管理师"], audit: false,
+    ...std, key: "t7", content: "随访时间、复评结果、方案调整", requirement: "必填", mandatory: true, code: "表7", name: "随访与复评记录表", category: "持续管理", mode: "每次随访一条", roles: ["个案管理师"], audit: false,
     source: "客户表7，第10页", entry: "随访与复评→新增记录", note: "原表随访频率：紫色、橙色及红色每3个月，黄色每6个月，绿色每年1次；与表5差异待确认。",
     fields: [
       { key: "date", label: "随访日期", type: "date", required: true },
-      { key: "way", label: "随访方式", type: "radio", options: ["门诊", "上门", "电话/微信", "家庭医生随访"], required: true },
+      { key: "way", label: "随访方式", type: "radio", options: ["门诊随访", "上门随访", "电话/微信随访", "家庭医生随访"], required: true },
       { key: "tool_result", label: "复评工具与结果", type: "textarea" },
       { key: "adherence", label: "依从性评价", type: "textarea" },
       { key: "risk_control", label: "危险因素控制情况", type: "textarea" },
@@ -248,7 +271,7 @@ export const STANDARD_FORMS: FormDef[] = [
     ],
   },
   {
-    ...std, key: "t8", code: "表8", name: "双向转诊记录表", category: "持续管理", mode: "每次转诊独立记录", roles: ["医生"], audit: false,
+    ...std, key: "t8", content: "向上/向下/紧急转诊及接续情况", requirement: "按需", mandatory: false, code: "表8", name: "双向转诊记录表", category: "持续管理", mode: "每次转诊独立记录", roles: ["医生"], audit: false,
     source: "客户表8，第11页", entry: "双向转诊→发起转诊", note: "紧急转诊优先处置，不等待系统状态流转。",
     fields: [
       { key: "type", label: "转诊类型", type: "radio", options: ["向上转诊（确诊）", "向下承接（接续干预）", "紧急转诊"], required: true },
@@ -263,7 +286,7 @@ export const STANDARD_FORMS: FormDef[] = [
     ],
   },
   {
-    ...std, key: "t12", code: "表12", name: "其他服务记录表", category: "持续管理", mode: "每次服务一条记录", roles: ["个案管理师"], audit: false,
+    ...std, key: "t12", content: "家医签约、家庭病床、上门服务、医保支付", requirement: "按需", mandatory: false, code: "表12", name: "其他服务记录表", category: "持续管理", mode: "每次服务一条记录", roles: ["个案管理师"], audit: false,
     source: "客户表12，第15页", entry: "其他服务→新增记录", note: "医保支付仅记录实际次数及金额，不提供收费、结算或服务包购买功能。",
     fields: [
       { key: "category", label: "服务类别", type: "select", options: ["家庭医生签约", "家庭病床", "上门服务", "医保支付", "健康宣教参与", "远程会诊/专家支持", "其他"], required: true },
@@ -281,7 +304,7 @@ export const STANDARD_FORMS: FormDef[] = [
     ],
   },
   {
-    ...std, key: "t9", code: "表9", name: "家属（照护者）信息与培训记录表", category: "家庭照护", mode: "支持多名照护者", roles: ["个案管理师", "训练人员"], audit: false,
+    ...std, key: "t9", content: "照护者信息、4节家庭课程、喘息陪护", requirement: "按需", mandatory: false, code: "表9", name: "家属（照护者）信息与培训记录表", category: "家庭照护", mode: "支持多名照护者", roles: ["个案管理师", "训练人员"], audit: false,
     source: "客户表9，第12页", entry: "家属照护→照护者及培训",
     fields: [
       t("name", "家属/照护者姓名", { required: true }),
@@ -301,7 +324,7 @@ export const STANDARD_FORMS: FormDef[] = [
     ],
   },
   {
-    ...std, key: "t11", code: "表11", name: "不良事件与应急处置记录表", category: "安全及质控", mode: "每次事件一条记录", roles: ["训练人员", "医生"], audit: false,
+    ...std, key: "t11", content: "跌倒、血压异常、精神行为异常等", requirement: "按需", mandatory: false, code: "表11", name: "不良事件与应急处置记录表", category: "安全及质控", mode: "每次事件一条记录", roles: ["训练人员", "医生"], audit: false,
     source: "客户表11，第14页", entry: "不良事件→新增事件", note: "当日登记，站点例会复盘；系统提示不代替紧急救治。",
     fields: [
       { key: "time", label: "日期时间", type: "datetime", required: true },
@@ -315,7 +338,7 @@ export const STANDARD_FORMS: FormDef[] = [
     ],
   },
   {
-    ...std, key: "t13", code: "表13", name: "档案质量核查表", category: "安全及质控", mode: "每季度自查一次", roles: ["质控人员", "训练站负责人"], audit: false, perElder: false,
+    ...std, key: "t13", content: "季度自查、问题整改", requirement: "每季度", mandatory: true, code: "表13", name: "档案质量核查表", category: "安全及质控", mode: "每季度自查一次", roles: ["质控人员", "训练站负责人"], audit: false, perElder: false,
     source: "客户表13，第16页", entry: "质量管理→季度质量核查", note: "纸电一致、实际服务规范、费用合规等由人工核查。",
     fields: [
       t("quarter", "核查季度", { required: true, help: "如 2026年第4季度" }),

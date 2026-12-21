@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useMyProfile } from "@/data/patients";
-import { mergeForms, type AdminRecord } from "./logic";
+import { normalizeLegacy, mergeForms, type AdminRecord } from "./logic";
 import type { FormDef } from "./forms";
 
 const db = supabase as any;
@@ -37,7 +37,7 @@ export function useAdminRecords(filter: { formKey?: string; patientId?: string }
       if (filter.patientId) q = q.eq("patient_id", filter.patientId);
       const { data, error } = await q;
       if (error) throw error;
-      all.push(...((data ?? []) as AdminRecord[]));
+      all.push(...((data ?? []) as AdminRecord[]).map(r => ({ ...r, data: normalizeLegacy(r.form_key, r.data) })));
       if (!data || data.length < 1000) break;
     }
     return all;
