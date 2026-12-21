@@ -29,5 +29,4 @@
 - Scales follow the 评估量表 document: scales.ts (clinician) and _shared/selfAssessment.ts (self, per-scale score fns) drive forms, history and AI; ScaleDetailSheet readings use cognitive-advice mode "scale", unsaved.
 - Plan detail edits plan_table; applyRows syncs it to interventions/training so all ends read one plan.
 - Doctor entries/lists share doctorPlanQueues; referral lists require current approval.
-- Admin backend rules: see src/data/admin/AGENTS.md.
 <!-- AGENT-MEMORY:END -->
