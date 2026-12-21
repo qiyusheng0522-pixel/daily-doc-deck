@@ -47,6 +47,16 @@ import PatientTasks from "./pages/patient/PatientTasks.tsx";
 import PatientArchive from "./pages/patient/PatientArchive.tsx";
 import PatientDataEntry from "./pages/patient/PatientDataEntry.tsx";
 import PatientDoctors from "./pages/patient/PatientDoctors.tsx";
+import AdminLayout from "./pages/admin/AdminLayout.tsx";
+import AdminHome from "./pages/admin/AdminHome.tsx";
+import AdminElders from "./pages/admin/AdminElders.tsx";
+import AdminElderDetail from "./pages/admin/AdminElderDetail.tsx";
+import AdminRecords from "./pages/admin/AdminRecords.tsx";
+import AdminQuality from "./pages/admin/AdminQuality.tsx";
+import AdminForms from "./pages/admin/AdminForms.tsx";
+import AdminFormDesigner from "./pages/admin/AdminFormDesigner.tsx";
+import AdminConfig from "./pages/admin/AdminConfig.tsx";
+import AdminSystem from "./pages/admin/AdminSystem.tsx";
 
 const queryClient = new QueryClient();
 
@@ -132,6 +142,17 @@ const App = () => (
             <Route path="data" element={<PatientDataEntry />} />
             <Route path="doctors" element={<PatientDoctors />} />
             <Route path="profile" element={<PatientProfile />} />
+          </Route>
+          <Route path="/admin" element={<AdminLayout />}>
+            <Route index element={<AdminHome />} />
+            <Route path="elders" element={<AdminElders />} />
+            <Route path="elders/:id" element={<AdminElderDetail />} />
+            <Route path="biz/:formKey" element={<AdminRecords />} />
+            <Route path="quality/:section" element={<AdminQuality />} />
+            <Route path="config/forms" element={<AdminForms />} />
+            <Route path="config/forms/:id" element={<AdminFormDesigner />} />
+            <Route path="config/:section" element={<AdminConfig />} />
+            <Route path="system/:section" element={<AdminSystem />} />
           </Route>
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />

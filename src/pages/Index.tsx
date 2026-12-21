@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, Activity, Building2, Stethoscope, Smartphone, MonitorDot } from "lucide-react";
+import { ArrowRight, Activity, Building2, Stethoscope, Smartphone, MonitorDot, FolderCog } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 const ENDS = [
@@ -62,6 +62,16 @@ const Index = () => (
           <p className="mt-2 text-sm text-muted-foreground">辖区筛查 · 到院转化 · 风险分布 · 随访进展</p>
         </div>
         <div className="flex flex-wrap gap-2">{[{label:"省级",level:"province"},{label:"市级",level:"city"},{label:"县（区）级",level:"county"}].map(v => <Button key={v.level} asChild variant={v.level === "province" ? "default" : "outline"}><Link to={`/screen?level=${v.level}`}>{v.label}驾驶舱<ArrowRight className="ml-2 h-4 w-4" /></Link></Button>)}</div>
+      </section>
+      <section className="flex flex-col gap-5 border-b py-7 md:flex-row md:items-center">
+        <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-gradient-primary text-primary-foreground shadow-soft">
+          <FolderCog className="h-8 w-8" />
+        </div>
+        <div className="flex-1">
+          <h2 className="text-2xl font-semibold">管理后台</h2>
+          <p className="mt-2 text-sm text-muted-foreground">标准表单配置 · 专项健康档案 · 业务记录 · 质量核查</p>
+        </div>
+        <Button asChild><Link to="/admin">进入管理后台<ArrowRight className="ml-2 h-4 w-4" /></Link></Button>
       </section>
     </main>
   </div>
