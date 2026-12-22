@@ -114,6 +114,7 @@ export default function RecordDialog({ open, onClose, def, record, elders, fixed
           </div>
           {def.note && <p className="rounded-md border-l-4 border-primary/50 bg-primary/5 px-3 py-2 text-sm text-muted-foreground">{def.note}</p>}
           <RecordForm def={def} data={shown} onChange={setData} readOnly={locked} ctx={ctx} />
+          {!!def.remarks?.length && <div className="space-y-1.5 rounded-md border bg-muted/30 p-3 text-sm leading-6 text-muted-foreground"><p className="font-medium text-foreground">原表说明</p>{def.remarks.map(m => <p key={m}>{m}</p>)}</div>}
 
           {record && def.key === "t8" && isEffective(record) && (
             <div className="flex flex-wrap items-center gap-3 rounded-md border p-3 text-sm"><span className="font-medium">转诊业务状态</span>

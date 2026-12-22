@@ -92,3 +92,34 @@ describe("管理后台表单规则", () => {
     expect(findDuplicates(list, { name: "王建国", phone: "13900000000" })).toHaveLength(0);
   });
 });
+
+import { listCell, recordSummary as summary } from "@/data/admin/logic";
+import { printRows } from "@/components/admin/print";
+
+describe("管理后台与客户原表版式一致", () => {
+  const f = (k: string) => STANDARD_FORMS.find(x => x.key === k)!;
+  it("逐行登记的表单按原表列序列出，列均来自表单字段", () => {
+    expect(f("t6").listFields!.map(k => f("t6").fields.find(x => x.key === k)!.label)).toEqual(["日期", "训练形式", "训练内容（认知域）", "时长", "完成度", "不良反应/备注", "签名"]);
+    expect(f("t7").listFields!.map(k => f("t7").fields.find(x => x.key === k)!.label)).toEqual(["随访日期", "随访方式", "复评工具与结果", "依从性评价", "危险因素控制情况", "方案调整意见", "下次随访日期", "签名"]);
+    expect(f("t8").listFields!.map(k => f("t8").fields.find(x => x.key === k)!.label)).toEqual(["转诊类型", "转出机构/科室", "转诊日期", "转诊原因与依据", "接收机构/科室", "接诊日期", "诊断/处理结论", "接续安排"]);
+    for (const d of STANDARD_FORMS) for (const k of d.listFields ?? []) expect(d.fields.some(x => x.key === k)).toBe(true);
+  });
+  it("表3 摘要只列已填写的量表，未填写不显示为正常", () => {
+    expect(summary(f("t3"), { data: { items: { "认知功能｜MMSE（总分30）": { score: "20" }, "认知功能｜SCD-Q9": { score: "9" } } } })).toBe("MMSE 20 · SCD-Q9 9");
+    expect(summary(f("t3"), { data: {} })).toBe("未填写");
+  });
+  it("表12 内容合并勾选项与次数金额；隐藏字段不出现在列表", () => {
+    expect(listCell(f("t12"), "content", { category: "医保支付", pay_items: ["认知康复训练（按次）"], pay_times: 3, pay_amount: 120 })).toBe("认知康复训练（按次）、次数 3、金额 120 元");
+    expect(listCell(f("t5"), "reassess", {})).toBe("");
+    expect(listCell(f("t5"), "reassess", { level: "黄色（中风险/可转诊）" })).toBe("6个月");
+  });
+  it("表2 字段顺序同原表：是否转介训练站在 AD-8 条目之前；表3 校正只设“已校正”", () => {
+    const keys = f("t2").fields.map(x => x.key);
+    expect(keys.indexOf("refer")).toBeLessThan(keys.indexOf("ad8"));
+    expect(f("t3").fields.find(x => x.key === "edu_adjust")!.options).toEqual(["已校正"]);
+  });
+  it("打印按原表四列版式并排短字段", () => {
+    const html = printRows(f("t1"), { name: "张三", gender: "男" });
+    expect(html).toContain("<th>姓名</th><td>张三</td><th>性别</th><td>男</td>");
+  });
+});

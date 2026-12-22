@@ -144,11 +144,35 @@ export function fmtValue(f: Field, v: unknown): string {
   return `${v}${f.unit ? ` ${f.unit}` : ""}`;
 }
 
+/** 固定行名称按“｜”拆成原表的两列，如「认知功能｜MMSE」→ 项目、工具/量表。 */
+export const rowParts = (row: string) => String(row).split("｜");
+
+/** 业务列表单元格：按原表列展示；表12 的“内容”合并勾选项、次数金额与补充说明。 */
+export function listCell(def: FormDef, key: string, data: Record<string, any>, ctx: FormContext = {}): string {
+  const f = def.fields.find(x => x.key === key);
+  if (!f) return "";
+  if (def.key === "t12" && key === "content") {
+    const items = def.fields.filter(x => x.key.endsWith("_items") && isVisible(x, data, def.fields)).flatMap(x => (Array.isArray(data[x.key]) ? data[x.key] : []));
+    const pay = data.category === "医保支付" ? [!blank(data.pay_times) && `次数 ${data.pay_times}`, !blank(data.pay_amount) && `金额 ${data.pay_amount} 元`].filter(Boolean) : [];
+    return [...items, ...pay, data.content].filter(v => !blank(v)).join("、");
+  }
+  if (!isVisible(f, data, def.fields)) return "";
+  if (f.type === "computed") return blank(data.level) && f.compute === "reassess" ? "" : computeValue(f, data, ctx);
+  return blank(data[key]) ? "" : fmtValue(f, data[key]);
+}
+
 /** 列表摘要：取表单前几个有值的简单字段。 */
 export function recordSummary(def: FormDef, r: Pick<AdminRecord, "data">): string {
   if (def.key === "t2") { const s = ad8Total(r.data.ad8); return s === null ? (r.data.agree === "未同意" ? "未同意筛查" : "AD-8 未答全") : `AD-8 ${s} 分 · ${ad8Result(s)}`; }
   if (def.key === "t13") { const n = QC_ITEM_KEYS.filter(k => r.data.items?.[k]?.result === "不符合").length; return `${r.data.quarter ?? ""} · 不符合 ${n} 项`; }
   const parts: string[] = [];
+  // 固定行表格（表3、表4）：列出已填写的项目及其首列内容；未填写的项目不出现，不推断为正常。
+  const tbl = def.fields.find(f => f.type === "table" && f.rows && !f.rowHints);
+  if (tbl && def.key !== "t9") {
+    const col = tbl.columns?.[0]?.key ?? "";
+    const filled = tbl.rows!.filter(row => !blank(r.data[tbl.key]?.[row]?.[col])).map(row => `${rowParts(row).pop()!.replace(/（.*?）/g, "")} ${r.data[tbl.key][row][col]}`);
+    return filled.length ? filled.join(" · ") : "未填写";
+  }
   for (const f of def.fields) {
     if (parts.length >= 3) break;
     if (["text", "radio", "select", "checkbox", "number"].includes(f.type) && !blank(r.data[f.key]) && isVisible(f, r.data, def.fields)) parts.push(fmtValue(f, r.data[f.key]));

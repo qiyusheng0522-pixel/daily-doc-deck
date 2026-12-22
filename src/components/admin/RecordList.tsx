@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "@/hooks/use-toast";
-import { currentForm, formForRecord, isEffective, recordSummary, type AdminRecord } from "@/data/admin/logic";
+import { currentForm, formForRecord, isEffective, listCell, recordSummary, type AdminRecord } from "@/data/admin/logic";
 import { useActor, useAdminRecords, useElders, useForms, writeLog } from "@/data/admin/api";
 import RecordDialog, { StatusBadge } from "./RecordDialog";
 import { downloadCsv } from "./print";
@@ -36,11 +36,15 @@ export default function RecordList({ formKey, elderId, addLabel = "新增记录"
       && (!q || [e?.name, e?.archive_no, r.org, r.filled_by].some(v => v?.includes(q)));
   }), [records.data, elderMap, q, status, from, to]);
 
+  // 原表逐行登记的表单：列表按原表列序展示，替代笼统的“内容摘要”。
+  const listCols = (display?.listFields ?? []).map(k => display!.fields.find(f => f.key === k)).filter(Boolean) as NonNullable<typeof display>["fields"];
+  const who = display?.perElder && !embedded ? ["姓名", "档案编号"] : [];
+  const heads = listCols.length ? ["序号", ...who, ...listCols.map(c => c.label), "状态", "操作"] : [...who, "记录日期", "内容摘要", "机构", "填写人", "版本", "状态", "操作"];
   if (!display) return <p className="p-6 text-sm text-muted-foreground">{forms.isLoading ? "正在加载表单…" : "未找到该表单"}</p>;
   const dlgDef = dlg?.record ? formForRecord(all, formKey, dlg.record.form_version) ?? display : cur;
   const exportCsv = () => {
-    downloadCsv(`${display.code}${display.name}-${new Date().toISOString().slice(0, 10)}.csv`, ["姓名", "档案编号", "机构", "记录日期", "摘要", "状态", "填写人", "表单版本"],
-      rows.map(r => { const e = r.patient_id ? elderMap.get(r.patient_id) : undefined; return [e?.name ?? "", e?.archive_no ?? "", r.org, r.record_date, recordSummary(formForRecord(all, formKey, r.form_version) ?? display, r), r.status, r.filled_by, `V${r.form_version}.0`]; }));
+    downloadCsv(`${display.code}${display.name}-${new Date().toISOString().slice(0, 10)}.csv`, ["姓名", "档案编号", "机构", "记录日期", ...(listCols.length ? listCols.map(c => c.label) : ["摘要"]), "状态", "填写人", "表单版本"],
+      rows.map(r => { const e = r.patient_id ? elderMap.get(r.patient_id) : undefined; const d = formForRecord(all, formKey, r.form_version) ?? display; return [e?.name ?? "", e?.archive_no ?? "", r.org, r.record_date, ...(listCols.length ? listCols.map(c => listCell(d, c.key, r.data)) : [recordSummary(d, r)]), r.status, r.filled_by, `V${r.form_version}.0`]; }));
     writeLog(actor, "导出记录", `${display.code} ${display.name}`, `${rows.length} 条`);
     toast({ title: `已导出 ${rows.length} 条记录`, description: "导出操作已记入日志" });
   };
@@ -62,20 +66,23 @@ export default function RecordList({ formKey, elderId, addLabel = "新增记录"
       </div>
       <div className="overflow-x-auto rounded-lg border bg-card">
         <table className="w-full text-sm">
-          <thead className="bg-muted/60 text-left text-xs text-muted-foreground"><tr>{[...(display.perElder && !embedded ? ["姓名", "档案编号"] : []), "记录日期", "内容摘要", "机构", "填写人", "版本", "状态", "操作"].map(h => <th key={h} className="whitespace-nowrap px-4 py-2.5 font-medium">{h}</th>)}</tr></thead>
+          <thead className="bg-muted/60 text-left text-xs text-muted-foreground"><tr>{heads.map(h => <th key={h} className="whitespace-nowrap px-4 py-2.5 font-medium">{h}</th>)}</tr></thead>
           <tbody>
-            {rows.map(r => { const e = r.patient_id ? elderMap.get(r.patient_id) : undefined; const d = formForRecord(all, formKey, r.form_version) ?? display; return (
-              <tr key={r.id} className="border-t hover:bg-muted/30">
+            {rows.map((r, idx) => { const e = r.patient_id ? elderMap.get(r.patient_id) : undefined; const d = formForRecord(all, formKey, r.form_version) ?? display; return (
+              <tr key={r.id} className="border-t align-top hover:bg-muted/30">
+                {!!listCols.length && <td className="px-4 py-2.5 tabular-nums text-muted-foreground">{idx + 1}</td>}
                 {display.perElder && !embedded && <><td className="whitespace-nowrap px-4 py-2.5 font-medium">{e?.name ?? "—"}</td><td className="whitespace-nowrap px-4 py-2.5 tabular-nums text-muted-foreground">{e?.archive_no ?? "—"}</td></>}
+                {listCols.length ? listCols.map(c => { const v = listCell(d, c.key, r.data); const long = ["textarea", "checkbox"].includes(c.type);
+                  return <td key={c.key} title={long ? v : undefined} className={`px-4 py-2.5 ${long ? "min-w-40 max-w-64" : "whitespace-nowrap"} ${v ? "" : "text-muted-foreground"}`}><span className={long ? "line-clamp-2" : ""}>{v || "—"}{c.key === "type" && d.key === "t8" && r.business?.state ? <span className="ml-1.5 text-xs text-muted-foreground">{r.business.state}</span> : null}</span></td>; }) : <>
                 <td className="whitespace-nowrap px-4 py-2.5 tabular-nums">{r.record_date}</td>
                 <td className="max-w-md truncate px-4 py-2.5" title={recordSummary(d, r)}>{recordSummary(d, r)}{d.key === "t8" && r.business?.state ? ` · ${r.business.state}` : ""}</td>
                 <td className="whitespace-nowrap px-4 py-2.5 text-muted-foreground">{r.org}</td>
                 <td className="whitespace-nowrap px-4 py-2.5 text-muted-foreground">{r.filled_by || "—"}</td>
-                <td className="px-4 py-2.5 text-muted-foreground">V{r.form_version}.0</td>
+                <td className="px-4 py-2.5 text-muted-foreground">V{r.form_version}.0</td></>}
                 <td className="px-4 py-2.5"><StatusBadge s={r.status} /></td>
                 <td className="px-4 py-2.5"><Button size="sm" variant="link" className="h-auto p-0" onClick={() => setDlg({ record: r })}>{r.status === "草稿" || r.status === "已退回" ? "编辑" : r.status === "待审核" ? "审核" : "查看"}</Button></td>
               </tr>); })}
-            {!rows.length && <tr><td colSpan={9} className="px-4 py-10 text-center text-muted-foreground">{records.isLoading ? "正在加载…" : records.isError ? "记录读取失败，请刷新重试" : embedded ? "未填写" : "没有符合条件的记录"}</td></tr>}
+            {!rows.length && <tr><td colSpan={heads.length} className="px-4 py-10 text-center text-muted-foreground">{records.isLoading ? "正在加载…" : records.isError ? "记录读取失败，请刷新重试" : embedded ? "未填写" : "没有符合条件的记录"}</td></tr>}
           </tbody>
         </table>
       </div>

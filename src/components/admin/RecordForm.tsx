@@ -5,7 +5,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ORGS, RISK_LEVELS, URGENT_LEVEL, type Field, type FormDef } from "@/data/admin/forms";
-import { computeValue, fmtValue, isVisible, type FormContext } from "@/data/admin/logic";
+import { computeValue, fmtValue, isVisible, rowParts, type FormContext } from "@/data/admin/logic";
 
 type Props = { def: FormDef; data: Record<string, any>; onChange?: (d: Record<string, any>) => void; readOnly?: boolean; ctx?: FormContext };
 const wide = (f: Field) => ["textarea", "table", "scale", "static", "group", "checkbox"].includes(f.type) || (f.type === "radio" && (f.options ?? []).join("").length > 16);
@@ -35,6 +35,9 @@ function TableField({ f, value, set, readOnly }: { f: Field; value: any; set: (v
   const cols = f.columns ?? [];
   const fixed = !!f.rows;
   const rows: any[] = fixed ? f.rows! : Array.isArray(value) ? value : [];
+  const heads = f.rowHeads ?? ["项目"];
+  // 固定行按原表拆成一列或两列：「项目｜工具/量表」或「核查项目 + 核查要点」。
+  const lead = (r: string): string[] => { const parts = f.rowHints ? [r, f.rowHints[r] ?? ""] : rowParts(r); return heads.length > 1 ? [parts[0], parts.slice(1).join("｜")] : [parts[parts.length - 1]]; };
   const cell = (r: any, i: number, c: Field) => fixed ? value?.[r]?.[c.key] : rows[i]?.[c.key];
   const setCell = (r: any, i: number, c: Field, v: any) => {
     if (fixed) { const row = { ...(value?.[r] ?? {}), [c.key]: v }; if (v === "" || v === undefined) delete row[c.key]; const next = { ...(value ?? {}), [r]: row }; if (!Object.keys(row).length) delete next[r]; set(next); }
@@ -43,15 +46,15 @@ function TableField({ f, value, set, readOnly }: { f: Field; value: any; set: (v
   return (
     <div className="overflow-x-auto rounded-md border">
       <table className="w-full text-sm">
-        <thead className="bg-muted/60 text-left text-xs text-muted-foreground"><tr>{fixed && <th className="px-3 py-2 font-medium">项目</th>}{cols.map(c => <th key={c.key} className="px-3 py-2 font-medium">{c.label}</th>)}{!fixed && !readOnly && <th className="w-10" />}</tr></thead>
+        <thead className="bg-muted/60 text-left text-xs text-muted-foreground"><tr>{fixed && heads.map(h => <th key={h} className="whitespace-nowrap px-3 py-2 font-medium">{h}</th>)}{cols.map(c => <th key={c.key} className="px-3 py-2 font-medium">{c.label}</th>)}{!fixed && !readOnly && <th className="w-10" />}</tr></thead>
         <tbody>
           {rows.map((r, i) => (
             <tr key={fixed ? r : i} className="border-t align-top">
-              {fixed && <td className="w-56 px-3 py-2"><p className="font-medium">{String(r).split("｜").pop()}</p><p className="text-xs text-muted-foreground">{f.rowHints?.[r] ?? (String(r).includes("｜") ? String(r).split("｜")[0] : "")}</p></td>}
-              {cols.map(c => <td key={c.key} className="min-w-32 px-2 py-1.5"><Simple f={{ ...c, key: `${f.key}-${i}-${c.key}`, label: `${fixed ? String(r).split("｜").pop() : `第${i + 1}行`} ${c.label}` }} value={cell(r, i, c)} set={v => setCell(r, i, c, v)} readOnly={readOnly} /></td>)}
+              {fixed && lead(r).map((t, k) => <td key={k} className={`px-3 py-2.5 ${k === 0 ? "w-40 font-medium" : "w-52 text-muted-foreground"}`}>{t}</td>)}
+              {cols.map(c => <td key={c.key} className="min-w-32 px-2 py-1.5"><Simple f={{ ...c, key: `${f.key}-${i}-${c.key}`, label: `${fixed ? rowParts(r).pop() : `第${i + 1}行`} ${c.label}` }} value={cell(r, i, c)} set={v => setCell(r, i, c, v)} readOnly={readOnly} /></td>)}
               {!fixed && !readOnly && <td className="px-1 py-1.5"><Button type="button" size="icon" variant="ghost" aria-label="删除该行" onClick={() => set(rows.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></Button></td>}
             </tr>))}
-          {!rows.length && <tr><td colSpan={cols.length + 1} className="px-3 py-4 text-center text-muted-foreground">未填写</td></tr>}
+          {!rows.length && <tr><td colSpan={cols.length + 2} className="px-3 py-4 text-center text-muted-foreground">未填写</td></tr>}
         </tbody>
       </table>
       {!fixed && !readOnly && <div className="border-t p-2"><Button type="button" size="sm" variant="outline" onClick={() => set([...rows, {}])}><Plus className="mr-1 h-4 w-4" />添加一行</Button></div>}
@@ -92,11 +95,19 @@ export default function RecordForm({ def, data, onChange, readOnly, ctx }: Props
                 : f.type === "scale" ? <ScaleField f={f} value={data[f.key]} set={v => set(f.key, v)} readOnly={readOnly} />
                 : <Simple f={f} value={data[f.key]} set={v => set(f.key, v)} readOnly={readOnly} />}
               {f.help && <p className="mt-1 text-xs text-muted-foreground">{f.help}</p>}
-              {f.key === "level" && level && (
-                <div className="mt-3 space-y-2 rounded-md border bg-muted/30 p-3 text-sm">
-                  <p><span className="text-muted-foreground">分类对象：</span>{level.target}</p>
-                  <p><span className="text-muted-foreground">干预方案：</span>{level.requirement}</p>
-                  {level.value === URGENT_LEVEL && <p role="alert" className="flex items-start gap-2 rounded-md bg-destructive/10 p-2 font-medium text-destructive"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />紧急情况不等待常规审核，请立即按机构急救预案处理或拨打 120。</p>}
+              {f.key === "level" && def.standard && (
+                <div className="mt-3 space-y-2">
+                  {level?.value === URGENT_LEVEL && <p role="alert" className="flex items-start gap-2 rounded-md bg-destructive/10 p-2 text-sm font-medium text-destructive"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />紧急情况不等待常规审核，请立即按机构急救预案处理或拨打 120。</p>}
+                  <div className="overflow-x-auto rounded-md border">
+                    <table className="w-full text-sm" aria-label="原表分级与分类干预方案">
+                      <thead className="bg-muted/60 text-left text-xs text-muted-foreground"><tr>{["分级", "分类对象", "干预方案", "复评周期"].map(h => <th key={h} className="whitespace-nowrap px-3 py-2 font-medium">{h}</th>)}</tr></thead>
+                      <tbody>{RISK_LEVELS.filter(l => !readOnly || !level || l.value === level.value).map(l => (
+                        <tr key={l.value} aria-selected={l.value === level?.value} className={`border-t align-top ${l.value === level?.value ? "bg-primary/5" : level ? "text-muted-foreground" : ""}`}>
+                          <td className="w-40 px-3 py-2 font-medium">{l.value}</td><td className="w-44 px-3 py-2">{l.target}</td>
+                          <td className="px-3 py-2 leading-6">{l.requirement}</td><td className="whitespace-nowrap px-3 py-2">{l.reassess}</td>
+                        </tr>))}</tbody>
+                    </table>
+                  </div>
                 </div>)}
             </>)}
         </div>))}
