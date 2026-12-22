@@ -3,7 +3,7 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { CATEGORIES } from "@/data/admin/forms";
+import { archiveFormOrder } from "@/data/admin/forms";
 import { archiveCompleteness, currentForm, isEffective, maskId, maskPhone } from "@/data/admin/logic";
 import { useActor, useAdminRecords, useElder, useForms, writeLog } from "@/data/admin/api";
 import RecordList from "@/components/admin/RecordList";
@@ -19,7 +19,7 @@ export default function AdminElderDetail() {
   const [reveal, setReveal] = useState(false);
   const formKey = sp.get("form") ?? "t1";
   const keys = useMemo(() => [...new Set((forms.data ?? []).filter(f => f.perElder).map(f => f.key))], [forms.data]);
-  const defs = keys.map(k => currentForm(forms.data ?? [], k) ?? (forms.data ?? []).find(f => f.key === k)!).filter(Boolean);
+  const defs = keys.map(k => currentForm(forms.data ?? [], k) ?? (forms.data ?? []).find(f => f.key === k)!).filter(Boolean).sort((a, b) => archiveFormOrder(a.key) - archiveFormOrder(b.key));
   const list = records.data ?? [];
   const comp = archiveCompleteness(list);
   const consent = list.filter(r => r.form_key === "consent" && isEffective(r) && r.data.withdrawn !== "是").sort((a, b) => (a.record_date < b.record_date ? 1 : -1))[0];
@@ -56,15 +56,15 @@ export default function AdminElderDetail() {
         </div>
       </section>
 
-      <div className="mt-5 grid gap-5 lg:grid-cols-[240px_minmax(0,1fr)]">
+      <div className="mt-5 grid gap-5 lg:grid-cols-[320px_minmax(0,1fr)]">
         <nav aria-label="档案分组" className="h-fit rounded-lg border bg-card p-3">
-          {CATEGORIES.map(c => { const fs = defs.filter(d => d.category === c); if (!fs.length) return null; return (
-            <div key={c} className="mb-3 last:mb-0"><p className="px-2 pb-1 text-xs font-semibold text-muted-foreground">{c}</p>
-              {fs.map(d => { const n = list.filter(r => r.form_key === d.key).length; const must = d.requirement === "必填" || d.requirement === "必签"; return (
+          <p className="px-2 pb-2 text-sm font-semibold">客户原表目录</p>
+          <p className="px-2 pb-3 text-xs text-muted-foreground">按原表编号排列，附页及扩展表单列在后方</p>
+              {defs.map(d => { const n = list.filter(r => r.form_key === d.key).length; const must = d.requirement === "必填" || d.requirement === "必签"; return (
                 <button key={d.key} type="button" aria-current={active?.key === d.key} onClick={() => setSp({ form: d.key }, { replace: true })}
                   className={`flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm ${active?.key === d.key ? "bg-primary/10 font-medium text-primary" : "hover:bg-muted"}`}>
-                  <span className="truncate"><span className="mr-1.5 text-xs text-muted-foreground">{d.code}</span>{d.name.replace(/记录表|表$/, "")}</span>
-                  <span className={`shrink-0 text-xs tabular-nums ${n || !must ? "text-muted-foreground" : "font-medium text-warning"}`}>{n || (must ? `${d.requirement}·未填写` : d.requirement ?? "未填写")}</span></button>); })}</div>); })}
+                  <span className="min-w-0 flex-1 leading-5"><span className="mr-1.5 text-xs text-muted-foreground">{d.code}</span>{d.name}</span>
+                  <span className={`shrink-0 text-xs tabular-nums ${n || !must ? "text-muted-foreground" : "font-medium text-warning"}`}>{n || (must ? `${d.requirement}·未填写` : d.requirement ?? "未填写")}</span></button>); })}
         </nav>
         <section className="min-w-0 rounded-lg border bg-card p-5">
           {active && <><div className="mb-4"><h2 className="flex flex-wrap items-center gap-2 font-semibold">{active.code} {active.name}{active.requirement && <Badge variant="outline" className="font-normal">{active.requirement}</Badge>}</h2><p className="mt-1 text-xs text-muted-foreground">{active.content ? `${active.content} · ` : ""}{active.source} · {active.mode}</p></div>
