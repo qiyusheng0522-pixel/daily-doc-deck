@@ -9,6 +9,7 @@ import { toast } from "@/hooks/use-toast";
 import { STANDARD_FORMS } from "@/data/admin/forms";
 import { archiveCompleteness, rectifications, REQUIRED_ARCHIVE_FORMS, type Rectification } from "@/data/admin/logic";
 import { useActor, useAdminRecords, useElders, useSaveRecord } from "@/data/admin/api";
+import FormUpdateHint from "@/components/admin/FormUpdateHint";
 import RecordList from "@/components/admin/RecordList";
 import { PageTitle } from "./AdminLayout";
 import NotFound from "../NotFound";
@@ -88,6 +89,6 @@ export default function AdminQuality() {
   const { section } = useParams();
   if (section === "completeness") return <Completeness />;
   if (section === "rectify") return <Rectify />;
-  if (section === "quarterly") return (<><PageTitle title="季度质量核查" desc="表13 档案质量核查表 · 每季度自查，记录符合/不符合、整改措施及时限" /><RecordList formKey="t13" addLabel="新增季度核查" /></>);
+  if (section === "quarterly") return (<><PageTitle title="季度质量核查" annotation={<FormUpdateHint def={STANDARD_FORMS.find(f => f.key === "t13")!} />} /><RecordList formKey="t13" addLabel="新增季度核查" /></>);
   return <NotFound />;
 }

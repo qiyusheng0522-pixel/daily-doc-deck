@@ -4,6 +4,7 @@ import { ArrowRight, CalendarClock, ClipboardCheck, FilePen, Wrench } from "luci
 import { STANDARD_FORMS } from "@/data/admin/forms";
 import { dueFollowups, rectifications } from "@/data/admin/logic";
 import { todayStr, useAdminRecords, useElders } from "@/data/admin/api";
+import FormUpdateHint from "@/components/admin/FormUpdateHint";
 import { PageTitle } from "./AdminLayout";
 
 const bizPath = (k: string) => (k === "t13" ? "/admin/quality/quarterly" : k === "t1" || k === "consent" ? "/admin/elders" : `/admin/biz/${k}`);
@@ -41,7 +42,7 @@ export default function AdminHome() {
     <section className="mt-6 rounded-lg border bg-card p-5">
       <h2 className="mb-3 text-sm font-semibold">标准表单</h2>
       <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">{STANDARD_FORMS.map(f => (
-        <Link key={f.key} to={bizPath(f.key)} className="flex items-center justify-between rounded-md border px-3 py-2 text-sm hover:border-primary hover:bg-primary/5"><span className="truncate"><span className="mr-2 text-muted-foreground">{f.code}</span>{f.name}</span><span className="ml-2 shrink-0 tabular-nums text-muted-foreground">{list.filter(r => r.form_key === f.key).length}</span></Link>))}</div>
+        <div key={f.key} className="flex items-center gap-1 rounded-md border px-3 py-2 text-sm hover:border-primary hover:bg-primary/5"><Link to={bizPath(f.key)} className="flex min-w-0 flex-1 items-center justify-between gap-2"><span className="truncate"><span className="mr-2 text-muted-foreground">{f.code}</span>{f.name}</span><span className="shrink-0 tabular-nums text-muted-foreground">{list.filter(r => r.form_key === f.key).length}</span></Link><FormUpdateHint def={f} /></div>))}</div>
     </section>
   </>);
 }

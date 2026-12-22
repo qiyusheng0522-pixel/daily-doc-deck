@@ -1,5 +1,6 @@
 import { useParams } from "react-router-dom";
 import { BIZ_MENUS, STANDARD_FORMS } from "@/data/admin/forms";
+import FormUpdateHint from "@/components/admin/FormUpdateHint";
 import RecordList from "@/components/admin/RecordList";
 import { PageTitle } from "./AdminLayout";
 import NotFound from "../NotFound";
@@ -12,7 +13,7 @@ export default function AdminRecords() {
   const def = STANDARD_FORMS.find(f => f.key === formKey);
   if (!menu || !def) return <NotFound />;
   return (<>
-    <PageTitle title={menu.label} desc={`${def.code} ${def.name} · ${def.mode}`} />
+    <PageTitle title={menu.label} annotation={<FormUpdateHint def={def} />} />
     <RecordList key={formKey} formKey={formKey} addLabel={ADD[formKey] ?? "新增记录"} />
   </>);
 }

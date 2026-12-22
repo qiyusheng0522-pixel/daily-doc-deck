@@ -10,6 +10,7 @@ import { toast } from "@/hooks/use-toast";
 import type { FormDef } from "@/data/admin/forms";
 import { adminSyncNotice, fmtValue, isEffective, isLocked, isVisible, statusAfterSubmit, stripHidden, validateRecord, type AdminRecord, type FormContext } from "@/data/admin/logic";
 import { todayStr, useActor, useDeleteRecord, useSaveRecord, writeLog, type Elder } from "@/data/admin/api";
+import FormUpdateHint from "./FormUpdateHint";
 import RecordForm from "./RecordForm";
 import { printRecord } from "./print";
 
@@ -99,8 +100,8 @@ export default function RecordDialog({ open, onClose, def, record, elders, fixed
     <Dialog open={open} onOpenChange={o => !o && onClose()}>
       <DialogContent className="flex max-h-[92vh] max-w-4xl flex-col gap-0 p-0">
         <DialogHeader className="border-b px-6 py-4">
-          <DialogTitle className="flex flex-wrap items-center gap-2 pr-6">{def.code} {def.name}{record && <StatusBadge s={record.status} />}<Badge variant="outline">V{record?.form_version ?? def.version}.0</Badge></DialogTitle>
-          <DialogDescription>{def.source} · {def.mode}{def.audit ? ` · 提交后需${def.auditRole ?? "专业人员"}审核` : " · 提交后直接归档"}</DialogDescription>
+          <DialogTitle className="flex flex-wrap items-center gap-2 pr-6">{def.name}<FormUpdateHint def={def} />{record && <StatusBadge s={record.status} />}<Badge variant="outline">V{record?.form_version ?? def.version}.0</Badge></DialogTitle>
+          <DialogDescription className="sr-only">填写或查看记录，移入标题旁的信息图标可查看更新逻辑。</DialogDescription>
         </DialogHeader>
         <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-5">
           {record?.status === "已退回" && record.review_note && <p role="alert" className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">退回原因：{record.review_note}（{record.reviewed_by}）</p>}

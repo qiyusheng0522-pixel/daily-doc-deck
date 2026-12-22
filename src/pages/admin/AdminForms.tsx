@@ -10,6 +10,7 @@ import { toast } from "@/hooks/use-toast";
 import { ARCHIVE_GUIDE, CATEGORIES, ROLES, type FormDef } from "@/data/admin/forms";
 import { validateSchema } from "@/data/admin/logic";
 import { useActor, useAdminRecords, useDeleteForm, useForms, useSaveForm } from "@/data/admin/api";
+import FormUpdateHint from "@/components/admin/FormUpdateHint";
 import RecordForm from "@/components/admin/RecordForm";
 import { PageTitle } from "./AdminLayout";
 
@@ -59,7 +60,7 @@ export default function AdminForms() {
           {rows.map(f => (
             <tr key={`${f.key}-${f.version}`} className="border-t">
               <td className="whitespace-nowrap px-4 py-2.5 text-muted-foreground">{f.code}</td>
-              <td className="min-w-64 px-4 py-2.5"><p className="font-medium">{f.name}{f.standard && <Badge variant="outline" className="ml-2 whitespace-nowrap font-normal">标准</Badge>}{f.audit && <Badge variant="outline" className="ml-1 whitespace-nowrap font-normal">需审核</Badge>}</p>{f.content && <p className="mt-0.5 text-xs text-muted-foreground">{f.content}</p>}</td>
+              <td className="min-w-64 px-4 py-2.5"><div className="flex flex-wrap items-center gap-1 font-medium">{f.name}<FormUpdateHint def={f} />{f.standard && <Badge variant="outline" className="ml-2 whitespace-nowrap font-normal">标准</Badge>}{f.audit && <Badge variant="outline" className="ml-1 whitespace-nowrap font-normal">需审核</Badge>}</div>{f.content && <p className="mt-0.5 text-xs text-muted-foreground">{f.content}</p>}</td>
                             <td className="whitespace-nowrap px-4 py-2.5">{f.requirement ?? "按需"}{f.mandatory && <Badge variant="outline" className="ml-1.5 whitespace-nowrap font-normal">必设</Badge>}</td>
               <td className="whitespace-nowrap px-4 py-2.5">{f.category}</td><td className="min-w-40 px-4 py-2.5 text-muted-foreground">{f.mode}</td>
               <td className="px-4 py-2.5 tabular-nums">V{f.version}.0</td>

@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { CATEGORIES } from "@/data/admin/forms";
 import { archiveCompleteness, currentForm, isEffective, maskId, maskPhone } from "@/data/admin/logic";
 import { useActor, useAdminRecords, useElder, useForms, writeLog } from "@/data/admin/api";
+import FormUpdateHint from "@/components/admin/FormUpdateHint";
 import RecordList from "@/components/admin/RecordList";
 import NotFound from "../NotFound";
 
@@ -67,7 +68,7 @@ export default function AdminElderDetail() {
                   <span className={`shrink-0 text-xs tabular-nums ${n || !must ? "text-muted-foreground" : "font-medium text-warning"}`}>{n || (must ? `${d.requirement}·未填写` : d.requirement ?? "未填写")}</span></button>); })}</div>); })}
         </nav>
         <section className="min-w-0 rounded-lg border bg-card p-5">
-          {active && <><div className="mb-4"><h2 className="flex flex-wrap items-center gap-2 font-semibold">{active.code} {active.name}{active.requirement && <Badge variant="outline" className="font-normal">{active.requirement}</Badge>}</h2><p className="mt-1 text-xs text-muted-foreground">{active.content ? `${active.content} · ` : ""}{active.source} · {active.mode}</p></div>
+          {active && <><div className="mb-4"><h2 className="flex flex-wrap items-center gap-2 font-semibold">{active.name}<FormUpdateHint def={active} />{active.requirement && <Badge variant="outline" className="font-normal">{active.requirement}</Badge>}</h2></div>
             <RecordList key={`${id}-${active.key}`} formKey={active.key} elderId={id} addLabel={active.key === "consent" ? "登记签署" : "新增记录"} /></>}
         </section>
       </div>

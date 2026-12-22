@@ -52,6 +52,6 @@ export default function AdminLayout() {
   );
 }
 
-export function PageTitle({ title, desc, children }: { title: string; desc?: string; children?: React.ReactNode }) {
-  return <div className="mb-5 flex flex-wrap items-end justify-between gap-3"><div><h1 className="text-xl font-semibold">{title}</h1>{desc && <p className="mt-1 text-sm text-muted-foreground">{desc}</p>}</div>{children}</div>;
+export function PageTitle({ title, desc, annotation, children }: { title: string; desc?: string; annotation?: React.ReactNode; children?: React.ReactNode }) {
+  return <div className="mb-5 flex flex-wrap items-end justify-between gap-3"><div><h1 className="flex items-center gap-2 text-xl font-semibold">{title}{annotation}</h1>{desc && <p className="mt-1 text-sm text-muted-foreground">{desc}</p>}</div>{children}</div>;
 }
