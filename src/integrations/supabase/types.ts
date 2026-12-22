@@ -324,8 +324,9 @@ export type Database = {
           recorded_on: string
           task_key: string
           title: string
+          admin_t10_data: Json | null
         }
-        ComputedFields: never
+        ComputedFields: "admin_t10_data"
         Insert: {
           category: string
           created_at?: string
@@ -1158,8 +1159,9 @@ export type Database = {
           patient_id: string
           plan: NonNullable<Json>
           risk: string | null
+          admin_t5_insert: undefined | null
         }
-        ComputedFields: never
+        ComputedFields: "admin_t5_insert"
         Insert: {
           confirmed_at?: string | null
           confirmed_by?: string | null
@@ -1248,6 +1250,30 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_t10_data: {
+        Args: {
+          c: Omit<
+            Database["public"]["Tables"]["family_task_checkins"]["Row"],
+            Database["public"]["Tables"]["family_task_checkins"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
+      admin_t3_items: {
+        Args: { _day: string; _patient: string }
+        Returns: Json
+      }
+      admin_t3_row: { Args: { _scale: string }; Returns: string }
+      admin_t5_insert: {
+        Args: {
+          t: Omit<
+            Database["public"]["Tables"]["treatment_plans"]["Row"],
+            Database["public"]["Tables"]["treatment_plans"]["ComputedFields"]
+          >
+        }
+        Returns: undefined
+      }
+      admin_t5_level: { Args: { _risk: string }; Returns: string }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

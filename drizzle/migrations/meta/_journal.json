@@ -211,6 +211,13 @@
       "when": 1797820175637,
       "tag": "0029_admin_backend_forms_records",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1797905996709,
+      "tag": "0030_admin_sync_from_ends",
+      "breakpoints": true
     }
   ]
 }
