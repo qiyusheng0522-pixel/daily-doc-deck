@@ -8,7 +8,7 @@ const MENU = [
   { label: "综合工作台", icon: LayoutDashboard, to: "/admin" },
   { label: "老人管理", icon: Users, to: "/admin/elders" },
   { label: "业务管理", icon: ListChecks, base: "/admin/biz", children: BIZ_MENUS.map(m => ({ label: m.label, to: `/admin/biz/${m.key}` })) },
-  { label: "质量管理", icon: ClipboardCheck, base: "/admin/quality", children: [{ label: "档案完整性", to: "/admin/quality/completeness" }, { label: "表13 档案质量核查表（季度自查）", to: "/admin/quality/quarterly" }, { label: "整改记录", to: "/admin/quality/rectify" }] },
+  { label: "质量管理", icon: ClipboardCheck, base: "/admin/quality", children: [{ label: "档案完整性", to: "/admin/quality/completeness" }, { label: "季度质量核查", to: "/admin/quality/quarterly" }, { label: "整改记录", to: "/admin/quality/rectify" }] },
   { label: "系统配置", icon: FolderCog, base: "/admin/config", children: [{ label: "表单管理", to: "/admin/config/forms" }, { label: "量表管理", to: "/admin/config/scales" }, { label: "数据字典", to: "/admin/config/dict" }] },
   { label: "系统管理", icon: Settings, base: "/admin/system", children: [{ label: "机构", to: "/admin/system/orgs" }, { label: "用户", to: "/admin/system/users" }, { label: "角色权限", to: "/admin/system/roles" }, { label: "操作日志", to: "/admin/system/logs" }] },
 ];
@@ -20,7 +20,7 @@ export default function AdminLayout() {
   const [open, setOpen] = useState<Record<string, boolean>>({});
   return (
     <div className="flex min-h-screen bg-muted/40">
-      <aside className="sticky top-0 flex h-screen w-80 shrink-0 flex-col border-r bg-sidebar">
+      <aside className="sticky top-0 flex h-screen w-60 shrink-0 flex-col border-r bg-sidebar">
         <Link to="/admin" className="flex items-center gap-2.5 border-b px-4 py-4">
           <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-primary text-primary-foreground"><Activity className="h-5 w-5" /></span>
           <span className="leading-tight"><span className="block text-sm font-semibold">认知训练站管理后台</span><span className="block text-xs text-muted-foreground">V1.0 · 标准表单与档案</span></span>

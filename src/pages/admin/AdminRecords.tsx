@@ -12,7 +12,7 @@ export default function AdminRecords() {
   const def = STANDARD_FORMS.find(f => f.key === formKey);
   if (!menu || !def) return <NotFound />;
   return (<>
-    <PageTitle title={menu.label} desc={`对应客户原始档案 · ${def.requirement ?? "按需"} · ${def.mode}`} />
+    <PageTitle title={menu.label} desc={`${def.code} ${def.name} · ${def.mode}`} />
     <RecordList key={formKey} formKey={formKey} addLabel={ADD[formKey] ?? "新增记录"} />
   </>);
 }

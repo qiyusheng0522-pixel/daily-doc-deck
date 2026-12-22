@@ -361,7 +361,7 @@ export const STANDARD_FORMS: FormDef[] = [
     ],
   },
   {
-    ...std, key: "t13", content: "季度自查、问题整改", requirement: "每季度", mandatory: true, code: "表13", name: "档案质量核查表（季度自查）", category: "安全及质控", mode: "每季度自查一次", roles: ["质控人员", "训练站负责人"], audit: false, perElder: false,
+    ...std, key: "t13", content: "季度自查、问题整改", requirement: "每季度", mandatory: true, code: "表13", name: "档案质量核查表", category: "安全及质控", mode: "每季度自查一次", roles: ["质控人员", "训练站负责人"], audit: false, perElder: false,
     source: "客户表13，第16页", entry: "质量管理→季度质量核查", note: "纸电一致、实际服务规范、费用合规等由人工核查。",
     fields: [
       t("quarter", "核查季度", { required: true, help: "如 2026年第4季度" }),
@@ -375,16 +375,12 @@ export const STANDARD_FORMS: FormDef[] = [
   },
 ];
 
-/** 按客户原表目录排序；附页在表13之后，扩展表单在标准表之后。 */
-export const ARCHIVE_FORM_KEYS = [...Array.from({ length: 13 }, (_, i) => `t${i + 1}`), "consent"];
-export const archiveFormOrder = (key: string) => {
-  const index = ARCHIVE_FORM_KEYS.indexOf(key);
-  return index < 0 ? ARCHIVE_FORM_KEYS.length : index;
-};
-export const ORDERED_STANDARD_FORMS = [...STANDARD_FORMS].sort((a, b) => archiveFormOrder(a.key) - archiveFormOrder(b.key));
-
-/** 业务入口直接显示原表编号和全称，不再使用另起的业务简称。 */
-export const BIZ_MENUS = ORDERED_STANDARD_FORMS.map(f => ({ key: f.key, label: `${f.code} ${f.name}` }));
+/** 业务管理二级菜单 → 对应表单 */
+export const BIZ_MENUS = [
+  { key: "t2", label: "筛查" }, { key: "t3", label: "综合评估" }, { key: "t4", label: "危险因素与共病" }, { key: "t5", label: "风险分级与干预" },
+  { key: "t6", label: "认知训练" }, { key: "t7", label: "随访复评" }, { key: "t8", label: "双向转诊" }, { key: "t9", label: "家属照护" },
+  { key: "t10", label: "居家干预" }, { key: "t11", label: "不良事件" }, { key: "t12", label: "其他服务" },
+] as const;
 
 export const CATEGORIES: FormCategory[] = ["基础档案", "筛查评估", "干预", "持续管理", "家庭照护", "安全及质控"];
 

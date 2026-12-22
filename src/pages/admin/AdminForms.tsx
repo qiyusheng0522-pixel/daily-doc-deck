@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "@/hooks/use-toast";
-import { ARCHIVE_GUIDE, archiveFormOrder, CATEGORIES, ROLES, type FormDef } from "@/data/admin/forms";
+import { ARCHIVE_GUIDE, CATEGORIES, ROLES, type FormDef } from "@/data/admin/forms";
 import { validateSchema } from "@/data/admin/logic";
 import { useActor, useAdminRecords, useDeleteForm, useForms, useSaveForm } from "@/data/admin/api";
 import RecordForm from "@/components/admin/RecordForm";
@@ -29,7 +29,7 @@ export default function AdminForms() {
   const [guide, setGuide] = useState(false);
   const q = sp.get("q") ?? "", cat = sp.get("cat") ?? "全部", st = sp.get("status") ?? "全部", role = sp.get("role") ?? "全部";
   const setParam = (k: string, v: string) => setSp(p => { const n = new URLSearchParams(p); if (!v || v === "全部") n.delete(k); else n.set(k, v); return n; }, { replace: true });
-  const all = [...(forms.data ?? [])].sort((a, b) => archiveFormOrder(a.key) - archiveFormOrder(b.key) || a.version - b.version);
+  const all = forms.data ?? [];
   const rows = all.filter(f => (!q || f.name.includes(q) || f.code.includes(q)) && (cat === "全部" || f.category === cat) && (st === "全部" || f.status === st) && (role === "全部" || f.roles.includes(role)));
   const used = (f: FormDef) => (records.data ?? []).some(r => r.form_key === f.key && r.form_version === f.version);
   const run = async (fn: () => Promise<unknown>, ok: string) => { try { await fn(); toast({ title: ok }); } catch (e: any) { toast({ title: "操作失败", description: e.message }); } };
@@ -46,15 +46,15 @@ export default function AdminForms() {
   const publish = (f: FormDef) => { const errs = validateSchema(f); if (errs.length) return toast({ title: "发布前校验未通过", description: errs.slice(0, 4).join("；") }); run(() => save.mutateAsync({ def: { ...f, status: "已发布" }, actor, action: "发布表单" }), "已发布，新建记录将使用该版本"); };
 
   return (<>
-    <PageTitle title="表单管理" desc="13 张标准表单及知情同意书取自客户原表《老年认知障碍人群专项健康档案》；表1—表7、表13及知情同意书为必设表，可增补扩展表单，按表1—表13及附页排序；业务分类仅为辅助筛选，历史记录保持填写时的版本"><div className="flex gap-2"><Button variant="outline" onClick={() => setGuide(true)}>原表使用说明</Button><Button onClick={() => create()} disabled={save.isPending}><Plus className="mr-1.5 h-4 w-4" />新增扩展表单</Button></div></PageTitle>
+    <PageTitle title="表单管理" desc="13 张标准表单及知情同意书取自客户原表《老年认知障碍人群专项健康档案》；表1—表7、表13及知情同意书为必设表，可增补扩展表单，历史记录保持填写时的版本"><div className="flex gap-2"><Button variant="outline" onClick={() => setGuide(true)}>原表使用说明</Button><Button onClick={() => create()} disabled={save.isPending}><Plus className="mr-1.5 h-4 w-4" />新增扩展表单</Button></div></PageTitle>
     <div className="mb-4 flex flex-wrap items-end gap-3">
       <div className="w-56"><label htmlFor="fm-q" className="mb-1 block text-xs text-muted-foreground">表单名称</label><Input id="fm-q" value={q} onChange={e => setParam("q", e.target.value)} placeholder="输入名称或编号" /></div>
-      {([["业务分类（辅助）", "cat", cat, CATEGORIES], ["发布状态", "status", st, ["草稿", "已发布", "已停用"]], ["适用角色", "role", role, ROLES.map(r => r.name)]] as const).map(([label, k, v, opts]) => (
+      {([["分类", "cat", cat, CATEGORIES], ["发布状态", "status", st, ["草稿", "已发布", "已停用"]], ["适用角色", "role", role, ROLES.map(r => r.name)]] as const).map(([label, k, v, opts]) => (
         <div key={k} className="w-40"><label className="mb-1 block text-xs text-muted-foreground">{label}</label><Select value={v} onValueChange={x => setParam(k, x)}><SelectTrigger aria-label={label}><SelectValue /></SelectTrigger><SelectContent>{["全部", ...opts].map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></div>))}
     </div>
     <div className="overflow-x-auto rounded-lg border bg-card">
       <table className="w-full text-sm">
-        <thead className="bg-muted/60 text-left text-xs text-muted-foreground"><tr>{["编号", "表单名称", "填写要求", "业务分类（辅助）", "记录方式", "版本", "状态", "修改人及时间", "操作"].map(h => <th key={h} className="whitespace-nowrap px-4 py-2.5 font-medium">{h}</th>)}</tr></thead>
+        <thead className="bg-muted/60 text-left text-xs text-muted-foreground"><tr>{["编号", "表单名称", "填写要求", "分类", "记录方式", "版本", "状态", "修改人及时间", "操作"].map(h => <th key={h} className="whitespace-nowrap px-4 py-2.5 font-medium">{h}</th>)}</tr></thead>
         <tbody>
           {rows.map(f => (
             <tr key={`${f.key}-${f.version}`} className="border-t">
