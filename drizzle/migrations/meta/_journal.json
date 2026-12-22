@@ -218,6 +218,20 @@
       "when": 1797905996709,
       "tag": "0030_admin_sync_from_ends",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1797906499678,
+      "tag": "0031_admin_bidirectional_sync",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1797906581628,
+      "tag": "0032_admin_training_sync_feedback_fix",
+      "breakpoints": true
     }
   ]
 }

@@ -129,9 +129,11 @@ export function useCreateElder() {
     mutationFn: async (f: { name: string; gender: string; birth: string; age: number; phone: string; id_no: string; actor: string }) => {
       const { data, error } = await db.from("patients").insert({ name: f.name, gender: f.gender, age: f.age, phone: f.phone || null, id_no: f.id_no || null, diagnosis: "待进一步评估", source: "小市社区", community_stage: "新接收" }).select("id,archive_no,created_at").single();
       if (error) throw error;
-      const { error: e2 } = await db.from("admin_records").insert({ form_key: "t1", patient_id: data.id, filled_by: f.actor, status: "草稿",
-        data: { archive_no: data.archive_no, created_date: String(data.created_at).slice(0, 10), name: f.name, gender: f.gender, birth: f.birth, ...(f.phone ? { phone: f.phone } : {}), ...(f.id_no ? { id_no: f.id_no } : {}) } });
-      if (e2) throw new Error(`老人已建档（${data.archive_no}），但基本信息表未生成：${e2.message}`);
+      // 患者建档触发器已生成表1草稿；只回填本页额外采集的出生日期，不再重复插入。
+      const { error: e2 } = await db.from("admin_records").update({ filled_by: f.actor,
+        data: { archive_no: data.archive_no, created_date: String(data.created_at).slice(0, 10), name: f.name, gender: f.gender, birth: f.birth, ...(f.phone ? { phone: f.phone } : {}), ...(f.id_no ? { id_no: f.id_no } : {}) } })
+        .eq("patient_id", data.id).eq("form_key", "t1").eq("status", "草稿").select("id").single();
+      if (e2) throw new Error(`老人已建档（${data.archive_no}），但出生日期未写入基本信息表：${e2.message}`);
       await writeLog(f.actor, "新建老人档案", `${f.name} ${data.archive_no}`);
       return data.id as string;
     },

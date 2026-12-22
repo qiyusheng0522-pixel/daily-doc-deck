@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "@/hooks/use-toast";
 import type { FormDef } from "@/data/admin/forms";
-import { fmtValue, isEffective, isLocked, isVisible, statusAfterSubmit, stripHidden, validateRecord, type AdminRecord, type FormContext } from "@/data/admin/logic";
+import { adminSyncNotice, fmtValue, isEffective, isLocked, isVisible, statusAfterSubmit, stripHidden, validateRecord, type AdminRecord, type FormContext } from "@/data/admin/logic";
 import { todayStr, useActor, useDeleteRecord, useSaveRecord, writeLog, type Elder } from "@/data/admin/api";
 import RecordForm from "./RecordForm";
 import { printRecord } from "./print";
@@ -47,6 +47,7 @@ export default function RecordDialog({ open, onClose, def, record, elders, fixed
   const shown = def.key === "t1" && elder ? { ...data, archive_no: elder.archive_no } : data;
   const target = `${def.code} ${def.name}${elder ? ` · ${elder.name}` : ""}`;
   const busy = save.isPending || del.isPending;
+  const syncNotice = record ? adminSyncNotice(def.key, record.status, record.business) : null;
   const corrFields = useMemo(() => def.fields.filter(f => !["computed", "static", "group"].includes(f.type) && !f.readonly), [def]);
 
   const persist = async (submit: boolean) => {
@@ -112,6 +113,9 @@ export default function RecordDialog({ open, onClose, def, record, elders, fixed
             <div><label className="mb-1.5 block text-sm font-medium" htmlFor="rec-org">机构</label>{locked ? <p className="rounded-md bg-background px-3 py-2 text-sm">{org}</p> : <Input id="rec-org" value={org} onChange={e => setOrg(e.target.value)} />}</div>
             {record && <p className="text-xs text-muted-foreground md:col-span-3">填写人：{record.filled_by || "未填写"} · 最近更新：{record.updated_at.slice(0, 16).replace("T", " ")}{record.reviewed_by ? ` · 审核人：${record.reviewed_by}` : ""}</p>}
           </div>
+          {syncNotice && <div className={`flex flex-wrap items-center gap-2 rounded-md border px-3 py-2 text-sm ${syncNotice.tone === "success" ? "border-success/30 bg-success/5" : syncNotice.tone === "warning" ? "border-warning/30 bg-warning/5" : "bg-muted/30"}`} role="status">
+            <Badge variant="outline" className="border-transparent bg-background/70">{syncNotice.label}</Badge><span className="text-muted-foreground">{syncNotice.message}</span>
+          </div>}
           {def.note && <p className="rounded-md border-l-4 border-primary/50 bg-primary/5 px-3 py-2 text-sm text-muted-foreground">{def.note}</p>}
           <RecordForm def={def} data={shown} onChange={setData} readOnly={locked} ctx={ctx} />
           {!!def.remarks?.length && <div className="space-y-1.5 rounded-md border bg-muted/30 p-3 text-sm leading-6 text-muted-foreground"><p className="font-medium text-foreground">原表说明</p>{def.remarks.map(m => <p key={m}>{m}</p>)}</div>}

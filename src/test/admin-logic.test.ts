@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AD8_QUESTIONS, STANDARD_FORMS, type FormDef } from "@/data/admin/forms";
-import { normalizeLegacy, ad8Result, ad8Total, archiveCompleteness, ARCHIVE_NO, dueFollowups, findDuplicates, isLocked, rectifications, statusAfterSubmit, stripHidden, validateRecord, validateSchema } from "@/data/admin/logic";
+import { normalizeLegacy, ad8Result, ad8Total, adminSyncNotice, archiveCompleteness, ARCHIVE_NO, dueFollowups, findDuplicates, isLocked, rectifications, statusAfterSubmit, stripHidden, validateRecord, validateSchema } from "@/data/admin/logic";
 
 const form = (k: string) => STANDARD_FORMS.find(f => f.key === k)!;
 const answers = (yes: number) => Object.fromEntries(AD8_QUESTIONS.map((q, i) => [q, i < yes ? "是" : "否"]));
@@ -42,6 +42,12 @@ describe("管理后台表单规则", () => {
     expect(statusAfterSubmit(form("t2"))).toBe("已提交");
     expect(isLocked("已提交")).toBe(true);
     expect(isLocked("已退回")).toBe(false);
+  });
+  it("双向同步不下发草稿或未审核方案，无对应业务的表单只留后台", () => {
+    expect(adminSyncNotice("t2", "草稿").label).toBe("尚未同步");
+    expect(adminSyncNotice("t5", "待审核").label).toBe("待审核后同步");
+    expect(adminSyncNotice("t13", "已提交").label).toBe("仅后台");
+    expect(adminSyncNotice("t2", "已更正", { sync_state: "已同步", sync_message: "已回写原记录" })).toMatchObject({ label: "已同步", tone: "success" });
   });
   it("发布前发现重复字段、缺失引用和循环依赖", () => {
     const def: Pick<FormDef, "name" | "fields"> = { name: "扩展", fields: [

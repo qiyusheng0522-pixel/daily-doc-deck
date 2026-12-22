@@ -140,6 +140,19 @@ export const isLocked = (s: RecordStatus) => s !== "草稿" && s !== "已退回"
 /** 已生效记录：提交归档、审核通过或经更正的记录。 */
 export const isEffective = (r: Pick<AdminRecord, "status">) => r.status === "已提交" || r.status === "已确认" || r.status === "已更正";
 
+const SYNC_FORMS = ["t1", "t2", "t3", "t5", "t6", "t7", "t8", "t10"];
+export type AdminSyncNotice = { label: string; message: string; tone: "success" | "warning" | "muted" };
+/** 后台记录的同步提示；实际回写由数据库触发器完成，草稿与待审核方案不下发。 */
+export function adminSyncNotice(formKey: string, status: RecordStatus, business: Record<string, any> = {}): AdminSyncNotice {
+  if (business.sync_state) return { label: business.sync_state, message: business.sync_message ?? "", tone: business.sync_state === "已同步" ? "success" : business.sync_state === "仅后台" ? "muted" : "warning" };
+  if (business.source === "各端同步") return { label: "各端同步", message: isEffective({ status }) ? "来自业务端；在后台更正会回写原记录" : "来自业务端；补全并提交后回写原记录", tone: "muted" };
+  if (business.source_id || business.sources) return { label: "已关联", message: "已与各端原记录关联；在后台更正会回写原记录", tone: "success" };
+  if (!SYNC_FORMS.includes(formKey)) return { label: "仅后台", message: "该表单没有对应的各端业务记录，内容完整保留在后台", tone: "muted" };
+  if (status === "草稿" || status === "已退回") return { label: "尚未同步", message: "草稿不会下发到各端，提交生效后自动同步", tone: "muted" };
+  if (formKey === "t5" && status === "待审核") return { label: "待审核后同步", message: "方案审核通过前不会进入社区或家庭执行", tone: "warning" };
+  return { label: "待同步", message: "保存生效后自动同步可对应的字段", tone: "warning" };
+}
+
 export function fmtValue(f: Field, v: unknown): string {
   if (blank(v)) return "未填写";
   if (Array.isArray(v)) return v.join("、");

@@ -98,8 +98,24 @@ export type Database = {
           reviewed_by: string | null
           status: string
           updated_at: string
+          admin_sync_t1_to_end: Json | null
+          admin_sync_t10_to_end: Json | null
+          admin_sync_t2_to_end: Json | null
+          admin_sync_t3_to_end: Json | null
+          admin_sync_t5_to_end: Json | null
+          admin_sync_t6_to_end: Json | null
+          admin_sync_t7_to_end: Json | null
+          admin_sync_t8_to_end: Json | null
         }
-        ComputedFields: never
+        ComputedFields:
+          | "admin_sync_t1_to_end"
+          | "admin_sync_t10_to_end"
+          | "admin_sync_t2_to_end"
+          | "admin_sync_t3_to_end"
+          | "admin_sync_t5_to_end"
+          | "admin_sync_t6_to_end"
+          | "admin_sync_t7_to_end"
+          | "admin_sync_t8_to_end"
         Insert: {
           business?: NonNullable<Json>
           corrections?: NonNullable<Json>
@@ -1250,6 +1266,94 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_family_task: {
+        Args: { _content: string; _patient: string }
+        Returns: Json
+      }
+      admin_sync_t1_to_end: {
+        Args: {
+          r: Omit<
+            Database["public"]["Tables"]["admin_records"]["Row"],
+            Database["public"]["Tables"]["admin_records"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
+      admin_sync_t10_to_end: {
+        Args: {
+          r: Omit<
+            Database["public"]["Tables"]["admin_records"]["Row"],
+            Database["public"]["Tables"]["admin_records"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
+      admin_sync_t2_to_end: {
+        Args: {
+          r: Omit<
+            Database["public"]["Tables"]["admin_records"]["Row"],
+            Database["public"]["Tables"]["admin_records"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
+      admin_sync_t3_to_end: {
+        Args: {
+          r: Omit<
+            Database["public"]["Tables"]["admin_records"]["Row"],
+            Database["public"]["Tables"]["admin_records"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
+      admin_sync_t3_value: {
+        Args: {
+          _actor: string
+          _day: string
+          _linked: string
+          _patient: string
+          _patient_column: string
+          _scale: string
+          _score: string
+        }
+        Returns: string
+      }
+      admin_sync_t5_to_end: {
+        Args: {
+          r: Omit<
+            Database["public"]["Tables"]["admin_records"]["Row"],
+            Database["public"]["Tables"]["admin_records"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
+      admin_sync_t6_to_end: {
+        Args: {
+          r: Omit<
+            Database["public"]["Tables"]["admin_records"]["Row"],
+            Database["public"]["Tables"]["admin_records"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
+      admin_sync_t7_to_end: {
+        Args: {
+          r: Omit<
+            Database["public"]["Tables"]["admin_records"]["Row"],
+            Database["public"]["Tables"]["admin_records"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
+      admin_sync_t8_to_end: {
+        Args: {
+          r: Omit<
+            Database["public"]["Tables"]["admin_records"]["Row"],
+            Database["public"]["Tables"]["admin_records"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
       admin_t10_data: {
         Args: {
           c: Omit<
