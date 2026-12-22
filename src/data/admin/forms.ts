@@ -28,6 +28,8 @@ export type Field = {
   rowHints?: Record<string, string>;
   /** 固定行的表头（原表列名），如 ["项目", "工具/量表"] */
   rowHeads?: string[];
+  /** 固定行带原表的“序号”列 */
+  numbered?: boolean;
   /** 量表条目 */
   items?: string[];
   /** 计算字段类型 */
@@ -112,6 +114,9 @@ export const CONSENT_TERMS = [
   "6.本人承诺如实提供病史、用药及照护情况，配合随访与复评；如出现病情变化（如病情快速进展、精神行为异常、急性躯体疾病）将及时告知并接受转诊。",
 ];
 
+/** 知情同意书导语（原表附页首段）；签署人身份、姓名、与患者关系在下方签署栏填写。 */
+export const CONSENT_PREAMBLE = "本人（□患者本人 □法定监护人 □家属，姓名、与患者关系见签署栏）已知悉社区老年认知训练站提供的服务内容，现予确认：";
+
 const t = (key: string, label: string, extra: Partial<Field> = {}): Field => ({ key, label, type: "text", ...extra });
 const std = { version: 1, status: "已发布" as FormStatus, standard: true, perElder: true, signature: true };
 
@@ -152,9 +157,10 @@ export const STANDARD_FORMS: FormDef[] = [
       t("phone", "联系电话"),
       t("address", "现居住地址"),
       { key: "living", label: "居住类型", type: "radio", options: ["与配偶/子女同住", "独居", "养老机构", "其他"] },
+      t("living_other", "其他居住类型", { showIf: { field: "living", op: "eq", value: "其他" } }),
       { key: "education", label: "文化程度", type: "radio", options: ["文盲", "小学", "初中", "高中/中专", "大专及以上"] },
       t("language", "语言/方言"),
-      { key: "insurance", label: "医保类型", type: "radio", options: ["职工医保", "居民医保", "异地医保", "自费", "长护险"] },
+      { key: "insurance", label: "医保类型", type: "checkbox", options: ["职工医保", "居民医保", "异地医保", "自费", "长护险"], help: "可多选，如同时参加长护险" },
       { key: "family_doctor", label: "是否签约家庭医生", type: "radio", options: ["是", "否"] },
       t("family_doctor_team", "家庭医生团队", { showIf: { field: "family_doctor", op: "eq", value: "是" } }),
       { key: "caregiver", label: "主要照护者", type: "radio", options: ["配偶", "子女", "保姆", "机构", "无固定照护者"] },
@@ -170,7 +176,7 @@ export const STANDARD_FORMS: FormDef[] = [
     ...std, key: "consent", content: "服务内容、隐私保护、退出机制", requirement: "必签", mandatory: true, code: "附页", name: "知情同意书", category: "基础档案", mode: "每次签署一份，保留签署文本版本", roles: ["个案管理师"], audit: false,
     source: "客户附页，第17—18页", entry: "老人档案→知情同意",
     fields: [
-      { key: "terms", label: "知情同意书条款", type: "static", text: CONSENT_TERMS },
+      { key: "terms", label: "知情同意书条款", type: "static", text: [CONSENT_PREAMBLE, ...CONSENT_TERMS] },
       { key: "signer_role", label: "签署人身份", type: "radio", options: ["患者本人", "法定监护人", "家属"], required: true },
       t("signer_name", "签署人（本人/监护人/家属）", { required: true }),
       t("relation", "与患者关系"),
@@ -188,6 +194,7 @@ export const STANDARD_FORMS: FormDef[] = [
     fields: [
       { key: "screen_date", label: "筛查日期", type: "date", required: true },
       { key: "scene", label: "筛查场景", type: "radio", options: ["年度健康体检", "门诊", "社区活动", "其他"] },
+      t("scene_other", "其他筛查场景", { showIf: { field: "scene", op: "eq", value: "其他" } }),
       { key: "method", label: "筛查方式", type: "radio", options: ["纸质问卷", "电子筛查平板", "认知智能体"] },
       t("screener", "筛查人员/机构", { required: true }),
       { key: "agree", label: "知情同意", type: "radio", options: ["已口头告知并同意", "未同意"], required: true, help: "未同意时不继续未经同意的筛查" },
@@ -351,7 +358,8 @@ export const STANDARD_FORMS: FormDef[] = [
     remarks: ["所有不良事件须在事件发生后当日登记，并在站点工作例会上复盘分析，必要时修订个性化安全防护措施。"],
     fields: [
       { key: "time", label: "日期时间", type: "datetime", required: true },
-      { key: "type", label: "事件类型", type: "radio", options: ["跌倒", "血压异常", "胸痛气促", "肢体言语障碍", "血糖异常", "精神行为异常", "其他"], required: true },
+      { key: "type", label: "事件类型", type: "checkbox", options: ["跌倒", "血压异常", "胸痛气促", "肢体言语障碍", "血糖异常", "精神行为异常", "其他"], required: true, help: "同一事件可勾选多项" },
+      t("type_other", "其他事件类型", { required: true, showIf: { field: "type", op: "includes", value: "其他" } }),
       { key: "desc", label: "事件描述", type: "textarea", required: true },
       { key: "handling", label: "现场处置", type: "checkbox", options: ["停止训练", "急救", "呼叫120", "通知家属", "通知医生"] },
       { key: "referred", label: "是否转诊/就医", type: "radio", options: ["是", "否"] },
@@ -367,7 +375,7 @@ export const STANDARD_FORMS: FormDef[] = [
       t("quarter", "核查季度", { required: true, help: "如 2026年第4季度" }),
       { key: "check_date", label: "自查日期", type: "date", required: true },
       { key: "checker", label: "自查人", type: "person", required: true },
-      { key: "items", label: "核查项目", type: "table", rows: QC_ITEM_KEYS, rowHints: QC_ITEMS, rowHeads: ["核查项目", "核查要点"],
+      { key: "items", label: "核查项目", type: "table", rows: QC_ITEM_KEYS, rowHints: QC_ITEMS, rowHeads: ["核查项目", "核查要点"], numbered: true,
         columns: [{ key: "result", label: "结果", type: "select", options: ["符合", "不符合"] }, t("measure", "整改措施"), { key: "deadline", label: "整改时限", type: "date" }] },
       { key: "leader_sign", label: "站点负责人签字", type: "signature" },
       { key: "deadline", label: "整改完成期限", type: "date" },

@@ -117,12 +117,15 @@ const LEGACY_VALUES: Record<string, Record<string, Record<string, string>>> = {
   t7: { way: { 门诊: "门诊随访", 上门: "上门随访", "电话/微信": "电话/微信随访" } },
   consent: { signer_role: { 本人: "患者本人" } },
 };
+const MULTI_FIELDS: Record<string, string[]> = { t1: ["insurance"], t11: ["type"] };
 export function normalizeLegacy(formKey: string, data: Record<string, any>): Record<string, any> {
   let out = data;
   for (const [field, map] of Object.entries(LEGACY_VALUES[formKey] ?? {})) {
     const v = out?.[field];
     if (typeof v === "string" && map[v]) out = { ...out, [field]: map[v] };
   }
+  // 原为单选、现按原表改为可多选的字段：旧的单个取值读成一项。
+  for (const field of MULTI_FIELDS[formKey] ?? []) if (typeof out?.[field] === "string" && out[field]) out = { ...out, [field]: [out[field]] };
   const old = out?.items?.["认知功能｜SCD"];
   if (formKey === "t3" && old !== undefined) {
     const { ["认知功能｜SCD"]: _, ...rest } = out.items;

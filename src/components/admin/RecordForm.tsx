@@ -46,15 +46,16 @@ function TableField({ f, value, set, readOnly }: { f: Field; value: any; set: (v
   return (
     <div className="overflow-x-auto rounded-md border">
       <table className="w-full text-sm">
-        <thead className="bg-muted/60 text-left text-xs text-muted-foreground"><tr>{fixed && heads.map(h => <th key={h} className="whitespace-nowrap px-3 py-2 font-medium">{h}</th>)}{cols.map(c => <th key={c.key} className="px-3 py-2 font-medium">{c.label}</th>)}{!fixed && !readOnly && <th className="w-10" />}</tr></thead>
+        <thead className="bg-muted/60 text-left text-xs text-muted-foreground"><tr>{f.numbered && <th className="w-12 px-3 py-2 font-medium">序号</th>}{fixed && heads.map(h => <th key={h} className="whitespace-nowrap px-3 py-2 font-medium">{h}</th>)}{cols.map(c => <th key={c.key} className="px-3 py-2 font-medium">{c.label}</th>)}{!fixed && !readOnly && <th className="w-10" />}</tr></thead>
         <tbody>
           {rows.map((r, i) => (
             <tr key={fixed ? r : i} className="border-t align-top">
+              {f.numbered && <td className="px-3 py-2.5 text-muted-foreground">{i + 1}</td>}
               {fixed && lead(r).map((t, k) => <td key={k} className={`px-3 py-2.5 ${k === 0 ? "w-40 font-medium" : "w-52 text-muted-foreground"}`}>{t}</td>)}
               {cols.map(c => <td key={c.key} className="min-w-32 px-2 py-1.5"><Simple f={{ ...c, key: `${f.key}-${i}-${c.key}`, label: `${fixed ? rowParts(r).pop() : `第${i + 1}行`} ${c.label}` }} value={cell(r, i, c)} set={v => setCell(r, i, c, v)} readOnly={readOnly} /></td>)}
               {!fixed && !readOnly && <td className="px-1 py-1.5"><Button type="button" size="icon" variant="ghost" aria-label="删除该行" onClick={() => set(rows.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></Button></td>}
             </tr>))}
-          {!rows.length && <tr><td colSpan={cols.length + 2} className="px-3 py-4 text-center text-muted-foreground">未填写</td></tr>}
+          {!rows.length && <tr><td colSpan={cols.length + 3} className="px-3 py-4 text-center text-muted-foreground">未填写</td></tr>}
         </tbody>
       </table>
       {!fixed && !readOnly && <div className="border-t p-2"><Button type="button" size="sm" variant="outline" onClick={() => set([...rows, {}])}><Plus className="mr-1 h-4 w-4" />添加一行</Button></div>}

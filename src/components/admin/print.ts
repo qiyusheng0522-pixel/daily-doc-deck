@@ -12,7 +12,7 @@ function fieldHtml(f: Field, data: Record<string, any>, ctx: FormContext): strin
     const cols = f.columns ?? []; const rows: any[] = f.rows ?? (Array.isArray(v) ? v : []);
     const heads = f.rowHeads ?? ["项目"];
     const lead = (r: string) => { const parts = f.rowHints ? [r, f.rowHints[r] ?? ""] : rowParts(r); return heads.length > 1 ? [parts[0], parts.slice(1).join("｜")] : [parts[parts.length - 1]]; };
-    return `<tr><td colspan="4"><b>${esc(f.label)}</b><table><tr>${f.rows ? heads.map(h => `<th>${esc(h)}</th>`).join("") : ""}${cols.map(c => `<th>${esc(c.label)}</th>`).join("")}</tr>${rows.map((r, i) => `<tr>${f.rows ? lead(r).map(t => `<td>${esc(t)}</td>`).join("") : ""}${cols.map(c => `<td>${esc((f.rows ? v?.[r]?.[c.key] : rows[i]?.[c.key]) ?? "")}</td>`).join("")}</tr>`).join("")}</table></td></tr>`;
+    return `<tr><td colspan="4"><b>${esc(f.label)}</b><table><tr>${f.numbered ? "<th>序号</th>" : ""}${f.rows ? heads.map(h => `<th>${esc(h)}</th>`).join("") : ""}${cols.map(c => `<th>${esc(c.label)}</th>`).join("")}</tr>${rows.map((r, i) => `<tr>${f.numbered ? `<td class="c">${i + 1}</td>` : ""}${f.rows ? lead(r).map(t => `<td>${esc(t)}</td>`).join("") : ""}${cols.map(c => `<td>${esc((f.rows ? v?.[r]?.[c.key] : rows[i]?.[c.key]) ?? "")}</td>`).join("")}</tr>`).join("")}</table></td></tr>`;
   }
   return `<th>${esc(f.label)}</th><td>${esc(f.type === "computed" ? computeValue(f, data, ctx) : fmtValue(f, v))}</td>`;
 }
